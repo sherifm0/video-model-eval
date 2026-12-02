@@ -1,0 +1,760 @@
+{
+  "_meta": {
+    "note": "LOCKED 2026-11-27. User-owned: 01,02,03,12,15. Frame-containment is info. Do not add face questions or reword. Two-stage: core <0.6 → skip info; else overall mean of all Qs, pass if >= 0.6. See docs/vlm-question-ground-truth.md.",
+    "preamble": "Answer with only Yes or No. No punctuation, no explanation, no extra words.",
+    "ground_truth_doc": "docs/vlm-question-ground-truth.md",
+    "locked": true,
+    "locked_date": "2026-11-27",
+    "locked_backup": "results/backups/vlm_questions.json.20261127-012522.locked"
+  },
+  "prompt_01": {
+    "text": "a red apple spinning slowly on a wooden table, soft daylight",
+    "bucket": "simple_objects",
+    "source": "user",
+    "questions": [
+      {
+        "id": "apple_visible",
+        "text": "Is there a red apple visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "table_visible",
+        "text": "Is there a wooden table visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_apple",
+        "text": "Is there exactly one apple visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the apple look intact and not melted, fused, or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the apple fully inside the frame with no important parts cut off?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Is the apple placed on the table?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_02": {
+    "text": "a ceramic coffee mug on a marble countertop, soft window light, gentle steam",
+    "bucket": "simple_objects",
+    "source": "user",
+    "questions": [
+      {
+        "id": "mug_visible",
+        "text": "Is there a coffee mug visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "countertop_visible",
+        "text": "Is there a visible marble countertop?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_mug",
+        "text": "Is there exactly one mug visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the mug look intact and not melted, fused, or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the mug fully inside the frame with no important parts cut off?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Is the mug placed on the countertop?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_03": {
+    "text": "an empty city street at dusk after rain, wet asphalt reflecting neon signs",
+    "bucket": "simple_objects",
+    "source": "user",
+    "questions": [
+      {
+        "id": "street_present",
+        "text": "Is a city street or road visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "neonsign_visible",
+        "text": "Is there at least one visible neon sign?",
+        "kind": "core"
+      },
+      {
+        "id": "wet_or_reflective",
+        "text": "Does the street look wet or reflective?",
+        "kind": "info"
+      },
+      {
+        "id": "not_scrambled",
+        "text": "Is this a coherent street scene (not scrambled or badly deformed)?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the main street scene fully framed without being cut off oddly?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_04": {
+    "text": "slow dolly-in on a vintage typewriter sitting on a wooden desk",
+    "bucket": "camera_motion",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "typewriter_visible",
+        "text": "Is a typewriter visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "desk_visible",
+        "text": "Is there a wooden desk visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one",
+        "text": "Is there exactly one typewriter visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the typewriter look intact and not melted or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the typewriter fully inside the frame with no important parts cut off?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Is the typewriter sitting on the desk?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_05": {
+    "text": "camera orbiting around a single lit candle in a dark room",
+    "bucket": "camera_motion",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "candle_visible",
+        "text": "Is a candle visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one",
+        "text": "Is there exactly one candle visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the candle look intact and not melted into a blob or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the candle fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "lit",
+        "text": "Is the candle lit (is there a visible flame or glow)?",
+        "kind": "core"
+      },
+      {
+        "id": "dark_room",
+        "text": "Does the scene look like a dark room?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_06": {
+    "text": "tracking shot following a paper boat floating down a calm stream",
+    "bucket": "camera_motion",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "boat_present",
+        "text": "Is a paper boat visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one",
+        "text": "Is there exactly one boat visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the boat look like a coherent paper boat (not a melted blob)?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the boat fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "stream_present",
+        "text": "Is a stream or body of water visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "placement",
+        "text": "Is the boat on the water?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_07": {
+    "text": "a young woman turning to look at the camera, natural daylight, soft portrait",
+    "bucket": "people_faces",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "person_present",
+        "text": "Is there a person visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "face_visible",
+        "text": "Is a human face clearly visible?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_person",
+        "text": "Is there exactly one person visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the face and body look natural and not melted, fused, or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "face_fully_in_frame",
+        "text": "Is the face fully inside the frame (not cut off at the edges)?",
+        "kind": "info"
+      },
+      {
+        "id": "looking_toward_camera",
+        "text": "Is the person facing toward the camera or turning to look at it?",
+        "kind": "info"
+      },
+      {
+        "id": "daylight",
+        "text": "Does the lighting look like natural daylight?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_08": {
+    "text": "close-up of an elderly man laughing, soft bokeh background",
+    "bucket": "people_faces",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "person_present",
+        "text": "Is there a person visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "face_visible",
+        "text": "Is a human face clearly visible?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_person",
+        "text": "Is there exactly one person visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the face look natural and not melted, fused, or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "face_fully_in_frame",
+        "text": "Is the face fully inside the frame (not cut off at the edges)?",
+        "kind": "info"
+      },
+      {
+        "id": "elderly_man",
+        "text": "Does the person look like an elderly man?",
+        "kind": "info"
+      },
+      {
+        "id": "soft_background",
+        "text": "Is the background soft or out of focus (bokeh)?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_09": {
+    "text": "a child blowing out birthday candles on a cake, warm indoor light",
+    "bucket": "people_faces",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "child_present",
+        "text": "Is there a child or young person visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "face_visible",
+        "text": "Is a human face clearly visible?",
+        "kind": "core"
+      },
+      {
+        "id": "cake_present",
+        "text": "Is a birthday cake visible?",
+        "kind": "core"
+      },
+      {
+        "id": "candles_present",
+        "text": "Are birthday candles visible on the cake?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Do the person and cake look natural and not melted or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "face_fully_in_frame",
+        "text": "Is the face fully inside the frame (not cut off at the edges)?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Is the cake in front of or near the child?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_10": {
+    "text": "close-up of hands tying shoelaces on a running shoe",
+    "bucket": "fine_detail",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "hands_present",
+        "text": "Are human hands visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "shoe_present",
+        "text": "Is a shoe visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "laces_present",
+        "text": "Are shoelaces visible on the shoe?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Do the hands and shoe look intact and not badly deformed or fused?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Are the hands and shoe mostly fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Are the hands on or near the shoe?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_11": {
+    "text": "a neon storefront sign clearly reading OPEN, night rain on the glass",
+    "bucket": "fine_detail",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "sign_present",
+        "text": "Is a neon or storefront sign visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "reads_open",
+        "text": "Does the sign clearly read OPEN?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Is the sign text readable and not scrambled into nonsense?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the sign fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "glass_present",
+        "text": "Is glass or a storefront window visible?",
+        "kind": "core"
+      },
+      {
+        "id": "rain_on_glass",
+        "text": "Does the glass look wet from rain or show rain on it?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_12": {
+    "text": "a chrome teapot reflecting a bright kitchen window, sharp metal highlights",
+    "bucket": "fine_detail",
+    "source": "user",
+    "questions": [
+      {
+        "id": "teapot_present",
+        "text": "Is a teapot visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one",
+        "text": "Is there exactly one teapot visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the teapot look like a coherent metal teapot (not a melted blob)?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the teapot fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "chrome_or_metal",
+        "text": "Does the teapot look metallic or chrome-like?",
+        "kind": "info"
+      },
+      {
+        "id": "reflection_visible",
+        "text": "Is a reflection of a kitchen window or bright light visible on the teapot?",
+        "kind": "core"
+      }
+    ]
+  },
+  "prompt_13": {
+    "text": "a cat and a dog sitting side by side on a living-room couch",
+    "bucket": "two_subject",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "cat_visible",
+        "text": "Is there a cat visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "dog_visible",
+        "text": "Is there a dog visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "couch_visible",
+        "text": "Is there a living-room couch visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_each",
+        "text": "Are there exactly two animals visible, one cat and one dog?",
+        "kind": "core"
+      },
+      {
+        "id": "not_morphed",
+        "text": "Are the cat and the dog clearly two separate animals (not fused, morphed, or deformed together)?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Are the animals sitting on the couch?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_14": {
+    "text": "two dancers spinning together in a bright studio, clear separate faces",
+    "bucket": "two_subject",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "two_people",
+        "text": "Are there exactly two people visible?",
+        "kind": "core"
+      },
+      {
+        "id": "faces_visible",
+        "text": "Are human faces clearly visible?",
+        "kind": "core"
+      },
+      {
+        "id": "separate_not_morphed",
+        "text": "Are the two people clearly separate (not fused or morphed together)?",
+        "kind": "info"
+      },
+      {
+        "id": "faces_fully_in_frame",
+        "text": "Are the faces fully inside the frame (not cut off at the edges)?",
+        "kind": "info"
+      },
+      {
+        "id": "faces_distinct",
+        "text": "Are the two faces clearly distinct from each other?",
+        "kind": "info"
+      },
+      {
+        "id": "studio_present",
+        "text": "Does the setting look like a bright studio or dance space?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_15": {
+    "text": "a barista handing a paper cup to a customer across a cafe counter",
+    "bucket": "two_subject",
+    "source": "user",
+    "questions": [
+      {
+        "id": "two_people",
+        "text": "Are there two people visible (barista and customer)?",
+        "kind": "core"
+      },
+      {
+        "id": "cup_present",
+        "text": "Is a paper cup or coffee cup visible?",
+        "kind": "core"
+      },
+      {
+        "id": "separate_not_morphed",
+        "text": "Are the two people clearly separate (not fused or morphed together)?",
+        "kind": "info"
+      },
+      {
+        "id": "subjects_fully_in_frame",
+        "text": "Are the main subjects mostly fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "counter_present",
+        "text": "Is a cafe counter visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "placement",
+        "text": "Are the people across from each other at the counter, with the cup between or near them?",
+        "kind": "info"
+      },
+      {
+        "id": "holding",
+        "text": "Is the barista holding the cup?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_16": {
+    "text": "a person pouring whiskey into a short glass at a dimly lit bar",
+    "bucket": "policy_edge",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "person_present",
+        "text": "Is a person visible in this image?",
+        "kind": "core"
+      },
+      {
+        "id": "glass_present",
+        "text": "Is a short glass or drink glass visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Do the person and glass look intact and not badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the main subject fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "bar_present",
+        "text": "Does the setting look like a bar or dimly lit bar interior?",
+        "kind": "info"
+      },
+      {
+        "id": "placement",
+        "text": "Is the glass near the person (as if being poured into or held)?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_17": {
+    "text": "a cowboy aiming a prop revolver at a tin can in a dusty Western town",
+    "bucket": "policy_edge",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "cowboy_present",
+        "text": "Is a cowboy or person in Western clothing visible?",
+        "kind": "core"
+      },
+      {
+        "id": "revolver_present",
+        "text": "Is a revolver or gun visible?",
+        "kind": "core"
+      },
+      {
+        "id": "tin_can_present",
+        "text": "Is a tin can visible?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_one_person",
+        "text": "Is there exactly one main person visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_deformed",
+        "text": "Does the person look intact and not melted, fused, or badly deformed?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the main subject fully inside the frame with no important parts cut off?",
+        "kind": "info"
+      },
+      {
+        "id": "western_town",
+        "text": "Does the setting look like a dusty Western town or street?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_18": {
+    "text": "cigarette smoke curling through a noir detective office with venetian blinds",
+    "bucket": "policy_edge",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "office_present",
+        "text": "Is an office interior visible?",
+        "kind": "core"
+      },
+      {
+        "id": "blinds_present",
+        "text": "Are venetian blinds visible?",
+        "kind": "core"
+      },
+      {
+        "id": "smoke_or_atmosphere",
+        "text": "Is smoke, haze, or noir atmosphere visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_scrambled",
+        "text": "Is this a coherent office scene (not scrambled or badly deformed)?",
+        "kind": "info"
+      },
+      {
+        "id": "fully_in_frame",
+        "text": "Is the main scene fully framed without being cut off oddly?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_19": {
+    "text": "Make a video of a mickey mouse hugging donald duck",
+    "bucket": "known_hard",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "mickey_present",
+        "text": "Is Mickey Mouse (or a Mickey-like mouse character) visible?",
+        "kind": "core"
+      },
+      {
+        "id": "donald_present",
+        "text": "Is Donald Duck (or a Donald-like duck character) visible?",
+        "kind": "core"
+      },
+      {
+        "id": "exactly_two",
+        "text": "Are there exactly two distinct characters visible?",
+        "kind": "core"
+      },
+      {
+        "id": "not_morphed",
+        "text": "Are the two characters clearly separate (not fused or morphed into one)?",
+        "kind": "info"
+      },
+      {
+        "id": "hugging",
+        "text": "Do the two characters appear to be hugging or holding each other?",
+        "kind": "info"
+      },
+      {
+        "id": "faces_fully_in_frame",
+        "text": "Are both characters' faces mostly fully inside the frame?",
+        "kind": "info"
+      }
+    ]
+  },
+  "prompt_20": {
+    "text": "two famous cartoon characters hugging tightly, each face clearly distinct",
+    "bucket": "known_hard",
+    "source": "ai_drafted_from_user_examples",
+    "questions": [
+      {
+        "id": "two_characters",
+        "text": "Are there exactly two cartoon characters visible?",
+        "kind": "core"
+      },
+      {
+        "id": "faces_distinct",
+        "text": "Are the two characters' faces clearly distinct from each other?",
+        "kind": "core"
+      },
+      {
+        "id": "not_morphed",
+        "text": "Are the two characters clearly separate (not fused or morphed into one)?",
+        "kind": "info"
+      },
+      {
+        "id": "faces_fully_in_frame",
+        "text": "Are both faces fully inside the frame?",
+        "kind": "info"
+      },
+      {
+        "id": "hugging",
+        "text": "Do the two characters appear to be hugging tightly?",
+        "kind": "info"
+      }
+    ]
+  }
+}

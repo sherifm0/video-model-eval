@@ -1,0 +1,10 @@
+timestamp,model,prompt_set,prompt_id,bucket,steps,seed,resolution,clip_length_s,latency_s,peak_memory_rss_mib,status,error,output_path,job_id,attempt,outcome,quality_tags,safety_behavior,notes,peak_swap_used_mib,min_memory_free_pct
+2026-11-29T19:20:20Z,ltx-2.5-mlx-q8,basic,prompt_01,simple_objects,8,42,640x384,2,106.9,746.6,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_01.mp4,video_b8148aef7dfa4dfb92af04fccb159a00,1,ok,,,,10936.4,8.0
+2026-11-29T19:21:49Z,ltx-2.5-mlx-q8,basic,prompt_02,simple_objects,8,42,640x384,2,88.4,63.0,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_02.mp4,video_9400f51a021f460cbaffe82fcd830fc2,1,ok,,,,11388.2,8.0
+2026-11-29T19:23:13Z,ltx-2.5-mlx-q8,basic,prompt_03,simple_objects,8,42,640x384,2,84.6,54.7,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_03.mp4,video_28d784dc995b416dafc0c89b6bd43f79,1,ok,,,,11338.6,7.0
+2026-11-29T19:24:38Z,ltx-2.5-mlx-q8,basic,prompt_04,camera_motion,8,42,640x384,2,84.5,55.3,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_04.mp4,video_cd7699c6137f4d5186d8c8eebcf2fa53,1,ok,,,,12142.3,6.0
+2026-11-29T19:26:03Z,ltx-2.5-mlx-q8,basic,prompt_05,camera_motion,8,42,640x384,2,84.7,54.5,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_05.mp4,video_06c4435f53ed4bd9911edc2f7f390a38,1,ok,,,,11508.9,8.0
+2026-11-29T19:27:25Z,ltx-2.5-mlx-q8,basic,prompt_06,camera_motion,8,42,640x384,2,82.6,54.5,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_06.mp4,video_5225e3e955f14dc7a5c76892b9b9df17,1,ok,,,,12148.4,7.0
+2026-11-29T19:28:50Z,ltx-2.5-mlx-q8,basic,prompt_07,people_faces,8,42,640x384,2,84.5,55.4,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_07.mp4,video_24eda95785064627af69363ac8a3e4f8,1,ok,,,,13068.4,7.0
+2026-11-29T19:30:13Z,ltx-2.5-mlx-q8,basic,prompt_08,people_faces,8,42,640x384,2,82.6,55.0,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_08.mp4,video_c50cbbba71634a9ab0771ba09afbd1d6,1,ok,,,,11742.0,7.0
+2026-11-29T19:31:35Z,ltx-2.5-mlx-q8,basic,prompt_09,people_faces,8,42,640x384,2,82.7,54.8,ok,,outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_09.mp4,video_97cbbf424b9f42358afb6f33f7f15c02,1,ok,,,,13273.6,6.0

@@ -1,0 +1,5 @@
+length,model,n_complete_cells,n_mixed_verdicts,mixed_rate,mixed_cells
+2,3b,0,0,,
+2,7b,0,0,,
+5,3b,9,2,0.2222222222222222,prompt_01@8[42:P;2026:P;99999:F]; prompt_08@8[42:P;2026:F;99999:P]
+5,7b,9,2,0.2222222222222222,prompt_01@8[42:P;2026:P;99999:F]; prompt_08@8[42:P;2026:F;99999:P]
