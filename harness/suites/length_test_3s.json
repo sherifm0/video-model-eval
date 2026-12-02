@@ -1,0 +1,35 @@
+{
+  "name": "length_test_3s",
+  "description": "3-second length probe: prompt_04, prompt_05, prompt_06 x 20 steps x seed 42 at 640x384 / 73f",
+  "default_model": "wan2.2-ti2v-5b-q8",
+  "prompt_set": "basic",
+  "prompt_ids": ["prompt_04", "prompt_05", "prompt_06"],
+  "seconds": [3],
+  "frames": 73,
+  "steps": [20],
+  "seeds": [42],
+  "resolution": "640x384",
+  "repeats": 1,
+  "output_template": "outputs/{model}/length_test_3s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+  "csv": "results/{model}/length_test_3s/runs.csv",
+  "log": "results/{model}/length_test_3s/run.log",
+  "pidfile": "results/{model}/length_test_3s/run.pid",
+  "timeout_s": 900,
+  "max_retries": 1,
+  "first_clip_max_s": null,
+  "min_free_gib": 5.0,
+  "min_free_pct": null,
+  "max_swap_mib": null,
+  "swap_limit_mib": 40960.0,
+  "allow_exceed_workload": false,
+  "caffeinate": true,
+  "detached": false,
+  "model_overrides": {
+    "wan2.2-ti2v-5b-q8": {
+      "output_template": "outputs/{model}/20_3s/{prompt_id}.mp4",
+      "csv": "results/length_test_runs.csv",
+      "log": "results/length-test.log",
+      "pidfile": "results/length-test.pid"
+    }
+  }
+}

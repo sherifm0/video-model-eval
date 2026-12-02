@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "default_model": "wan2.2-ti2v-5b-q8",
+  "default_harness_model": "ltx-2.5-mlx-q8",
+  "compare_default_pair": [
+    "ltx-2.5-mlx-q8",
+    "wan2.2-ti2v-5b-q8"
+  ],
+  "clip": {
+    "arch": "ViT-B-32-quickgelu",
+    "pretrained": "openai",
+    "adherence_arch": "ViT-B-32",
+    "adherence_pretrained": "openai"
+  },
+  "vlm": {
+    "registry_path": "results/vlm_eval/models.json",
+    "default_alias": "3b",
+    "default_results_alias": "7b",
+    "default_pair": [
+      "3b",
+      "7b"
+    ],
+    "aliases": {
+      "3b": "qwen25-vl-3b-4bit",
+      "7b": "qwen25-vl-7b-4bit"
+    },
+    "short_labels": {
+      "qwen25-vl-3b-4bit": "3B",
+      "qwen25-vl-7b-4bit": "7B"
+    },
+    "legacy_results": {
+      "model_id": "qwen25-vl-3b-4bit",
+      "csv": "results/vlm_results.csv"
+    }
+  },
+  "calibration": {
+    "flicker_5s_locked": {
+      "median": 3.3481526692708385,
+      "mad": 1.8307250976562486,
+      "threshold": 11.4908517586263,
+      "calib_set": "wan_5s_locked"
+    }
+  },
+  "scorers": {
+    "clip": {
+      "arch": "ViT-B-32-quickgelu",
+      "pretrained": "openai",
+      "n_frames": 5,
+      "context_length": 77,
+      "device": "cpu",
+      "threads": 2,
+      "swap_abort_mib": 30720.0,
+      "adherence_arch": "ViT-B-32",
+      "adherence_pretrained": "openai",
+      "adherence_stride": 8,
+      "adherence_min_mean": 0.20
+    },
+    "flicker": {
+      "artifact_stride": 2,
+      "flicker_mad_z": 3.0,
+      "stripe_mad_z": 3.0,
+      "noise_abs_thresh": 8.0,
+      "noise_mad_z": 3.0
+    },
+    "motion": {
+      "flow_width": 160,
+      "near_static_p95_norm_thresh": 0.002
+    },
+    "vlm": {
+      "n_frames": 5,
+      "repeats": 2,
+      "max_tokens": 4,
+      "temperature": 0.0,
+      "core_yes_rate_threshold": 0.6,
+      "overall_pass_threshold": 0.6,
+      "questions_path": "results/vlm_questions.json",
+      "default_preamble": "Answer with only Yes or No. No punctuation, no explanation, no extra words.",
+      "models": {
+        "vlm3b": {
+          "alias": "3b",
+          "registry_id": "qwen25-vl-3b-4bit"
+        },
+        "vlm7b": {
+          "alias": "7b",
+          "registry_id": "qwen25-vl-7b-4bit"
+        }
+      }
+    },
+    "registry": [
+      "clip",
+      "flicker",
+      "motion",
+      "vlm3b",
+      "vlm7b"
+    ]
+  },
+  "viewer": {
+    "compare_seed": 42,
+    "compare_clip_length_s": 2,
+    "compare_default_steps_note_data": "Wan default steps assumed = 20 (middle of config steps [8,20,50]; LTX distilled = 8).",
+    "compare_default_steps_note_results": "Wan default steps assumed = 20 (config steps [8,20,50]; LTX distilled = 8).",
+    "fallback_palette": [
+      "#2563eb",
+      "#059669",
+      "#d97706",
+      "#7c3aed",
+      "#dc2626",
+      "#0891b2"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "canary_5s",
+  "description": "Canary 5s sweep: 9 basic prompts (prompt_01-09) at 640x384 / 121f (3 seeds for harness models; legacy seed 42 x steps 8/20/50 for Wan)",
+  "prompt_set": "basic",
+  "prompt_ids": null,
+  "seconds": [5],
+  "frames": 121,
+  "steps": null,
+  "seeds": [42, 2026, 99999],
+  "resolution": "640x384",
+  "repeats": 1,
+  "output_template": "outputs/{model}/canary_5s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+  "csv": "results/{model}/canary_5s/runs.csv",
+  "log": "results/{model}/canary_5s/run.log",
+  "pidfile": "results/{model}/canary_5s/run.pid",
+  "timeout_s": 2400,
+  "max_retries": 1,
+  "first_clip_max_s": 1500,
+  "min_free_gib": 5.0,
+  "min_free_pct": 25.0,
+  "max_swap_mib": 1024.0,
+  "swap_limit_mib": 40960.0,
+  "allow_exceed_workload": false,
+  "caffeinate": true,
+  "detached": false,
+  "model_overrides": {
+    "wan2.2-ti2v-5b-q8": {
+      "seeds": [42],
+      "steps": [8, 20, 50],
+      "output_template": "outputs/{model}/{steps}_{seconds}s/{prompt_id}.mp4",
+      "csv": "results/canary_5s_runs.csv",
+      "log": "results/canary-5s.log",
+      "pidfile": "results/canary-5s.pid",
+      "max_retries": 0,
+      "first_clip_max_s": null,
+      "min_free_pct": null,
+      "max_swap_mib": null,
+      "timeout_s_by_steps": {"8": 3600, "20": 3600, "50": 4800}
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "canary_seeds_5s",
+  "description": "Canary 5s extra-seed sweep: 9 basic prompts x model steps x seeds {2026, 99999} at 640x384 / 121f",
+  "default_model": "wan2.2-ti2v-5b-q8",
+  "prompt_set": "basic",
+  "prompt_ids": null,
+  "seconds": [5],
+  "frames": 121,
+  "steps": null,
+  "seeds": [2026, 99999],
+  "resolution": "640x384",
+  "repeats": 1,
+  "output_template": "outputs/{model}/canary_seeds_5s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+  "csv": "results/{model}/canary_seeds_5s/runs.csv",
+  "log": "results/{model}/canary_seeds_5s/run.log",
+  "pidfile": "results/{model}/canary_seeds_5s/run.pid",
+  "timeout_s": 3600,
+  "timeout_s_by_steps": {"8": 3600, "20": 3600, "50": 4800},
+  "max_retries": 0,
+  "first_clip_max_s": null,
+  "min_free_gib": 5.0,
+  "min_free_pct": null,
+  "max_swap_mib": null,
+  "swap_limit_mib": 40960.0,
+  "allow_exceed_workload": false,
+  "caffeinate": true,
+  "detached": false,
+  "model_overrides": {
+    "wan2.2-ti2v-5b-q8": {
+      "output_template": "results/canary_seeds/outputs/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+      "csv": "results/canary_seeds/runs.csv",
+      "log": "results/canary_seeds/run.log",
+      "pidfile": "results/canary_seeds/run.pid"
+    }
+  }
+}

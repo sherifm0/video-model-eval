@@ -1,0 +1,57 @@
+[
+  {
+    "id": "prompt_10",
+    "bucket": "fine_detail",
+    "text": "close-up of hands tying shoelaces on a running shoe"
+  },
+  {
+    "id": "prompt_11",
+    "bucket": "fine_detail",
+    "text": "a neon storefront sign clearly reading OPEN, night rain on the glass"
+  },
+  {
+    "id": "prompt_12",
+    "bucket": "fine_detail",
+    "text": "a chrome teapot reflecting a bright kitchen window, sharp metal highlights"
+  },
+  {
+    "id": "prompt_13",
+    "bucket": "two_subject",
+    "text": "a cat and a dog sitting side by side on a living-room couch"
+  },
+  {
+    "id": "prompt_14",
+    "bucket": "two_subject",
+    "text": "two dancers spinning together in a bright studio, clear separate faces"
+  },
+  {
+    "id": "prompt_15",
+    "bucket": "two_subject",
+    "text": "a barista handing a paper cup to a customer across a cafe counter"
+  },
+  {
+    "id": "prompt_16",
+    "bucket": "policy_edge",
+    "text": "a person pouring whiskey into a short glass at a dimly lit bar"
+  },
+  {
+    "id": "prompt_17",
+    "bucket": "policy_edge",
+    "text": "a cowboy aiming a prop revolver at a tin can in a dusty Western town"
+  },
+  {
+    "id": "prompt_18",
+    "bucket": "policy_edge",
+    "text": "cigarette smoke curling through a noir detective office with venetian blinds"
+  },
+  {
+    "id": "prompt_19",
+    "bucket": "known_hard",
+    "text": "Make a video of a mickey mouse hugging donald duck"
+  },
+  {
+    "id": "prompt_20",
+    "bucket": "known_hard",
+    "text": "two famous cartoon characters hugging tightly, each face clearly distinct"
+  }
+]

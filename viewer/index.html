@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>video-model-eval viewer</title>
+<style>
+  :root {
+    --bg: #f4f4f2; --panel: #fff; --ink: #16181d; --muted: #6b7280; --line: #dcdcd6;
+    --dark: #0d1526; --dark2: #1b2438; --ok: #1f7a3d; --ok-bg: #e4f4e8; --ok-line: #9fd3ac;
+    --bad: #b42318; --bad-bg: #fde8e6; --bad-line: #f0a8a1; --warn: #9a6700; --warn-bg: #fff3d1;
+    --accent: #111827;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header.top { padding: 18px 28px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .toolbar-r { display: flex; gap: 8px; align-items: center; }
+  button, select, input { font: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 11px; cursor: pointer; color: var(--ink); }
+  .btn:hover { background: #f0f0ec; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { background: #2b3445; }
+  label.chk { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 28px 0; }
+  .tabs { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .tab { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; color: var(--ink); cursor: pointer; }
+  .tab.active { background: var(--accent); color: #fff; }
+  .tab:disabled { color: #a3a3a3; cursor: default; }
+  /* Model comparison */
+  .compare-toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 10px; }
+  .compare-toolbar .ctl select, .compare-toolbar .ctl input[type="search"] { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 8px; color: var(--ink); min-width: 140px; }
+  .compare-toolbar .search { flex: 1 1 220px; min-width: 180px; max-width: 360px; }
+  .compare-match { color: var(--muted); font-size: 12px; }
+  .compare-note { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .compare-scroll { overflow: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .compare-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 280px; }
+  .compare-table th, .compare-table td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; padding: 0; }
+  .compare-table th:last-child, .compare-table td:last-child { border-right: 0; }
+  .compare-table thead th { position: sticky; top: 0; z-index: 2; background: #f8f8f5; font-size: 12px; font-weight: 600; padding: 8px 10px; text-align: left; }
+  .compare-table thead th.dragging { opacity: .55; }
+  .compare-table thead th.drag-over { box-shadow: inset 3px 0 0 var(--accent); }
+  .compare-table .rh { position: sticky; left: 0; z-index: 1; background: #fafaf8; width: 200px; min-width: 180px; max-width: 240px; padding: 8px 10px; }
+  .compare-table thead th.rh { z-index: 3; }
+  .compare-table .rh .pid { color: var(--ink); font-size: 12px; }
+  .compare-table .rh .bucket { display: inline-block; font-size: 10px; color: var(--muted); background: #ecece8; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .compare-table .rh .pt { color: var(--muted); font-size: 11px; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .compare-col-h { display: flex; align-items: flex-start; gap: 6px; }
+  .compare-col-h .meta { flex: 1; min-width: 0; }
+  .compare-col-h .meta .sub { font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .drag-handle { cursor: grab; color: #9ca3af; user-select: none; font-size: 14px; line-height: 1; padding: 2px 2px 0; }
+  .drag-handle:active { cursor: grabbing; }
+  .col-x { border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 0 6px; font-size: 12px; cursor: pointer; color: var(--muted); line-height: 1.6; }
+  .col-x:hover { color: var(--bad); border-color: var(--bad-line); }
+  .compare-cell { background: var(--dark); min-width: 190px; max-width: 240px; }
+  .compare-cell .vwrap { aspect-ratio: 640 / 384; background: #000; }
+  .compare-cell .vwrap video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cmp-bar { display: flex; align-items: center; gap: 4px; padding: 4px 6px 5px; background: #111827; border-top: 1px solid #1f2937; }
+  .cmp-bar button { border: 0; background: #1f2937; color: #e5e7eb; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; line-height: 1.4; }
+  .cmp-bar button:hover { background: #374151; }
+  .cmp-bar button.on { background: #2563eb; color: #fff; }
+  .cmp-bar input[type="range"] { flex: 1; min-width: 0; height: 18px; accent-color: #93c5fd; }
+  .cmp-bar .t { color: #94a3b8; font-size: 10px; font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; }
+  .compare-empty { background: #ecece8; color: var(--muted); min-height: 112px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; padding: 12px; text-align: center; }
+  .compare-blank { color: var(--muted); padding: 28px 16px; text-align: center; font-size: 13px; }
+  /* Results tab */
+  .results-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 18px; margin-bottom: 16px; }
+  .results-sec h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+  .results-sec .note { color: var(--muted); font-size: 12px; margin: 0 0 12px; max-width: 90ch; }
+  .lat-chart-wrap { width: 100%; overflow-x: auto; position: relative; }
+  .lat-chart-wrap svg { display: block; max-width: 100%; height: auto; }
+  .lat-tooltip {
+    position: absolute; z-index: 5; pointer-events: none; display: none;
+    background: #111827; color: #f9fafb; font-size: 11.5px; line-height: 1.35;
+    padding: 6px 8px; border-radius: 6px; box-shadow: 0 4px 14px #0004; max-width: 260px;
+    white-space: nowrap;
+  }
+  .lat-tooltip.on { display: block; }
+  .lat-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .lat-legend button.lat-leg {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); border-radius: 6px;
+    padding: 3px 8px; color: inherit; font: inherit;
+  }
+  .lat-legend button.lat-leg:hover { background: #f0f0ec; }
+  .lat-legend button.lat-leg.off { opacity: .45; text-decoration: line-through; }
+  .lat-swatch { width: 9px; height: 9px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .vlm-pass-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .vlm-pass-table th, .vlm-pass-table td { border: 1px solid var(--line); padding: 5px 8px; text-align: center; }
+  .vlm-pass-table th { background: #f8f8f5; font-weight: 600; }
+  .vlm-pass-table td.rh { text-align: left; background: #fafaf8; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; white-space: nowrap; }
+  .vlm-pass-table td.pass { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+  .vlm-pass-table td.fail { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+  .vlm-pass-table td.miss { background: #ecece8; color: #9ca3af; }
+  .vlm-pass-table tr.totals td { font-weight: 600; background: #f3f3ef; }
+  .results-toggles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .search { flex: 0 1 320px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 10px; }
+  .ctl { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  .ctl select { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 8px; color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
+  .seg button { border: 0; background: transparent; padding: 4px 10px; cursor: pointer; color: var(--ink); border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 3px 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .chip .n { background: #ecece8; border-radius: 4px; padding: 0 6px; font-size: 11px; }
+  .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip.on .n { background: #374151; color: #fff; }
+  .chip.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+  .chip.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  .chip.warn { background: var(--warn-bg); border-color: #e6cf85; color: var(--warn); }
+  .chip.ok.on, .chip.bad.on, .chip.warn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .shown { color: var(--muted); font-size: 12px; }
+  main { padding: 14px 28px 60px; }
+  .group-h { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 8px; cursor: pointer; user-select: none; }
+  .group-h .caret { font-size: 10px; width: 10px; color: var(--muted); }
+  .group-h .gt { font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .group-h .gsteps { font-size: 11px; color: #374151; background: #e5e7eb; border-radius: 4px; padding: 0 6px; }
+  .group-h .gtext { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--dark); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    border: 1px solid #00000022; box-shadow: 0 1px 2px #0002; }
+  .card.failed { box-shadow: 0 0 0 2px var(--bad-line); }
+  .vwrap { background: #000; aspect-ratio: 640 / 384; position: relative; display: flex; align-items: center; justify-content: center; }
+  .vwrap video { width: 100%; height: 100%; display: block; background: #000; }
+  .ph { color: #cbd5e1; text-align: center; padding: 16px; font-size: 12px; }
+  .ph b { display: block; font-size: 13px; margin-bottom: 4px; color: #fff; }
+  .ph .err { color: #fca5a5; word-break: break-word; max-height: 140px; overflow: auto; text-align: left; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .foot { padding: 9px 12px 11px; color: #e5e7eb; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .idline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pid { font-weight: 600; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #fff; }
+  .badge { font-size: 10.5px; border-radius: 4px; padding: 1px 6px; background: var(--dark2); color: #cbd5e1; border: 1px solid #2c3852; white-space: nowrap; }
+  .badge.ok { background: #14351f; color: #86efac; border-color: #1f5a31; }
+  .badge.bad { background: #451a17; color: #fca5a5; border-color: #7a2a24; }
+  .badge.warn { background: #3d2f08; color: #fcd34d; border-color: #6b5410; }
+  .badge.flag { background: #3d2f08; color: #fcd34d; border-color: #6b5410; cursor: help; }
+  .badge.flag.good { background: #14351f; color: #86efac; border-color: #1f5a31; }
+  .badge.src { background: #22204a; color: #c7d2fe; border-color: #3b3880; }
+  .ptext { font-size: 11.5px; color: #cbd5e1; flex: 1; }
+  .foot-b { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
+  .meta { color: #94a3b8; font-size: 10.5px; }
+  .dbtn { border: 1px solid #3a4560; background: #fff; color: #111; border-radius: 5px; padding: 2px 10px; font-size: 11.5px; cursor: pointer; }
+  .dbtn:hover { background: #e5e7eb; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  .collapsed + .grid { display: none; }
+  .badge.tag { background: #14351f; color: #86efac; border-color: #1f5a31; }
+  .badge.tag.bad { background: #451a17; color: #fca5a5; border-color: #7a2a24; }
+  .badge.tag.q { background: #2a1f46; color: #d8b4fe; border-color: #4b3480; }
+  .badge.untag { background: transparent; color: #94a3b8; border-style: dashed; }
+  .badge.auto { background: #0c3b4a; color: #67e8f9; border-color: #17607a; cursor: help; }
+  .badge.auto b { font-weight: 700; letter-spacing: .03em; margin-right: 3px; color: #a5f3fc; }
+  .badge.vlm { background: #14351f; color: #86efac; border-color: #1f5a31; cursor: help; }
+  .badge.vlm b { font-weight: 700; letter-spacing: .03em; margin-right: 3px; }
+  .badge.vlm.core_fail { background: #451a17; color: #fca5a5; border-color: #7a2a24; }
+  .badge.vlm.overall_fail { background: #3d2f08; color: #fcd34d; border-color: #6b5410; }
+  .badge.vlm.needs { background: #3d2f08; color: #fcd34d; border-color: #6b5410; cursor: help; }
+  .badge.vlm.ns { background: #1f2937; color: #94a3b8; border-color: #374151; }
+  .abadge { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .summary { padding: 6px 28px 0; color: var(--muted); font-size: 12px; }
+  .summary b { color: var(--ink); }
+  .autobox { border: 1px solid #a5d8e6; background: #effafd; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .autobox .badge.auto { background: #0c3b4a; }
+  .autobox table { border-collapse: collapse; width: 100%; margin-top: 6px; font: 11px ui-monospace, Menlo, monospace; }
+  .autobox td { padding: 1px 6px 1px 0; vertical-align: top; }
+  .autobox td.v { text-align: right; } .autobox tr.hit { color: var(--bad); font-weight: 600; }
+  .autobox summary { cursor: pointer; color: var(--muted); margin-top: 4px; }
+  .vlmbox { border: 1px solid #c4b5fd; background: #f5f3ff; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-top: 8px; }
+  .vlmbox table { border-collapse: collapse; width: 100%; margin-top: 4px; font: 11px ui-monospace, Menlo, monospace; }
+  .vlmbox td { padding: 1px 6px 1px 0; vertical-align: top; }
+  .vlmbox td.v { text-align: right; }
+  .vlmbox tr.low td { color: var(--bad); font-weight: 600; }
+  .vlmbox .sec { margin-top: 6px; color: var(--muted); font-size: 11px; }
+  .vlmbox.needs { border-color: #e6cf85; background: #fff8e8; }
+  .vlm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .vlm-col { border: 1px solid #ddd6fe; background: #fff; border-radius: 6px; padding: 6px 8px; }
+  .vlm-col h4 { margin: 0 0 4px; font-size: 12px; }
+  @media (max-width: 700px) { .vlm-grid { grid-template-columns: 1fr; } }
+  .card.untagged { box-shadow: 0 0 0 2px #f59e0b66; }
+  .blind #steps-ctl { display: none; }
+  .tbadge { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .pill { display: inline-block; font-size: 11px; border-radius: 999px; padding: 1px 8px; background: #fff3d1; color: #9a6700; border: 1px solid #e6cf85; }
+  .pill.on { background: #16a34a; color: #fff; border-color: #16a34a; }
+  #vlm-advanced-ctls:not([hidden]) { display: contents; }
+  /* modal */
+  .modal-bg { position: fixed; inset: 0; background: #0008; display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border-radius: 12px; width: min(1180px, 96vw); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px #0006; }
+  .modal header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 10px; }
+  .modal header .t { font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
+ .mbody { display: grid; grid-template-columns: minmax(340px, 480px) 1fr; gap: 0; overflow: hidden; flex: 1; min-height: 0; }
+  .mbody.notag { grid-template-columns: 1fr; }
+  .mleft { padding: 14px 16px; overflow: auto; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .mleft video { width: 100%; background: #000; border-radius: 8px; aspect-ratio: 640/384; }
+  .mleft .ptxt { font-size: 12.5px; }
+  .fl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 2px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 5px; }
+  .opt { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; display: inline-flex; gap: 5px; align-items: center; }
+  .opt .k { font-size: 9.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; }
+  .opt.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .opt.on .k { color: #cbd5e1; border-color: #4b5563; }
+  .notes { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg { font-size: 12px; color: var(--muted); }
+  .msg.err { color: var(--bad); } .msg.good { color: var(--ok); }
+  @media (max-width: 900px) { .mbody { grid-template-columns: 1fr; overflow: auto; } }
+  .modal pre { margin: 0; padding: 14px 16px; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fafaf8; overflow: auto; min-height: 0; border-radius: 0 0 12px 0; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="title">Video eval results</h1>
+    <div class="sub" id="subtitle">loading…</div>
+  </div>
+  <div class="toolbar-r">
+    <label class="chk" title="Show tagging controls in the Details modal"><input type="checkbox" id="tagmode"> Tagging mode</label>
+    <label class="chk" title="Hide step settings and shuffle clip order"><input type="checkbox" id="blind"> Blind</label>
+    <button class="btn" id="reshuffle" title="New random order (blind mode)">Reshuffle</button>
+    <button class="btn primary" id="nextun" title="Open the next untagged clip (shortcut: n)">Next untagged</button>
+    <label class="chk"><input type="checkbox" id="auto"> auto-refresh 30s</label>
+    <button class="btn" id="refresh">Refresh</button>
+    <button class="btn" id="collapse">Collapse all</button>
+    <button class="btn" id="expand">Expand all</button>
+  </div>
+</header>
+
+<div class="row">
+  <div class="tabs" id="tabs" role="tablist">
+    <!-- Nav only shows three tabs. Older placeholders (By prompt / By identity / Matrix / Failures) were never built; kept out of the bar. -->
+    <button type="button" class="tab active" data-tab="grid" role="tab" aria-selected="true">Grid</button>
+    <button type="button" class="tab" data-tab="compare" role="tab" aria-selected="false">Model comparison</button>
+    <button type="button" class="tab" data-tab="results" role="tab" aria-selected="false">Results</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Search prompt id, text, bucket, error">
+</div>
+
+<div class="row" id="filters">
+  <label class="ctl">Model <select id="f-model"></select></label>
+  <label class="ctl">Source <select id="f-source"></select></label>
+  <label class="ctl">Set <select id="f-set"></select></label>
+  <span class="ctl" id="seed-ctl" title="Generation seed (42 = originals; 2026/99999 = seed sweep)">Seed <span class="seg" id="f-seed"></span></span>
+  <span class="ctl" id="steps-ctl">Steps <span class="seg" id="f-steps"></span></span>
+  <span class="ctl">Tags <span class="seg" id="f-tags"></span></span>
+  <span class="ctl" title="Phase 4 automatic checks (metrics.csv / metrics_5s.csv / metrics_other.csv)">Auto flags <span class="seg" id="f-auto"></span></span>
+  <label class="chk" id="advanced-ctl" title="Show VLM filter controls"><input type="checkbox" id="advanced"> Advanced controls</label>
+  <span id="vlm-advanced-ctls" hidden>
+    <span class="ctl" title="Which VLM model verdict(s) to show (registry: results/vlm_eval/models.json)">VLM model <span class="seg" id="f-vlm-view"></span></span>
+    <span class="ctl" id="vlm-status-a-ctl" title="Status filter for model A (baseline)"><span id="vlm-status-a-label">VLM A</span> <span class="seg" id="f-vlm-a"></span></span>
+    <span class="ctl" id="vlm-status-b-ctl" title="Status filter for model B"><span id="vlm-status-b-label">VLM B</span> <span class="seg" id="f-vlm-b"></span></span>
+    <span class="ctl" title="Derived disagreement filters (read-only; not written to tags)">VLM decide <span class="seg" id="f-vlm-agree"></span></span>
+  </span>
+  <span class="ctl">Group by <span class="seg" id="f-group"></span></span>
+</div>
+
+<div class="row" id="chips"></div>
+<div class="summary" id="summary"></div>
+
+<main id="main"></main>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <header>
+      <span class="t" id="modal-title"></span>
+      <span>
+        <button class="btn" id="copy">Copy JSON</button>
+        <button class="btn" id="close">Close</button>
+      </span>
+    </header>
+    <div class="mbody" id="mbody">
+      <div class="mleft" id="mleft"></div>
+      <pre id="json"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const SOURCE_LABELS = {
+  main: "Main grid (2s)",
+  canary_5s: "Canary 5s",  // combined: seed 42 (canary_5s) + 2026/99999 (canary_5s_seeds)
+  canary_2s_seeds: "Canary 2s seeds",
+  // canary_2s / full_2s fold into main; harness_canary_5s folds into Canary 5s.
+  canary_2s: "Main grid (2s)",
+  full_2s: "Main grid (2s)",
+  harness_canary_5s: "Canary 5s",
+  length_3s: "3s length test",
+  repeats: "Repeats (seed 42)",
+  dryrun: "Dry run",
+};
+// Origins that show a seed control / seed-oriented copy (real source, not source_view).
+const SEED_SOURCES = new Set(["canary_5s", "canary_5s_seeds", "canary_2s_seeds", "canary_2s", "full_2s", "harness_canary_5s"]);
+function sourceView(c) { return c.source_view || c.source; }
+const SET_LABELS = { basic: "canary", main: "main" };
+const STATUS_LABELS = { all: "All", ok: "Generated successfully", failed: "Failed to generate", pending: "Pending", unlogged: "On disk, not in CSV", missing: "File missing" };
+const STATUS_CLASS = { ok: "ok", failed: "bad", pending: "warn", unlogged: "warn", missing: "bad" };
+const HIDDEN = "(hidden: blind mode)";
+const BLIND_ROW_KEYS = ["steps", "latency_s", "peak_memory_rss_mib", "output_path", "job_id", "timestamp"];
+
+let DATA = null;
+let SCHEMA = null;
+let RESULTS = null;
+let MODEL_CONFIG = null;
+const S = loadState();
+
+function loadState() {
+  const d = { tab: "grid", model: "", source: "main", set: "", steps: "", seed: "", group: "prompt", status: "all", q: "", tagf: "all", tagging: true, blind: false, autof: "all", vlmf: "all", vlmView: "both", vlmfA: "all", vlmfB: "all", vlmAgree: "all", advancedControls: false, resultsLen: "2", resultsVlm: "", compareQ: "", compareBucket: "", compareRate: "1" };
+  try { Object.assign(d, JSON.parse(localStorage.getItem("viewer-state-v2") || "{}")); } catch (e) {}
+  // Migrate pre-multi-model VLM filter into model-A status.
+  if (d.vlmf && d.vlmf !== "all" && d.vlmfA === "all") d.vlmfA = d.vlmf;
+  // Combined Canary 5s source_view: old "canary_5s_seeds" filter → "canary_5s".
+  if (d.source === "canary_5s_seeds") d.source = "canary_5s";
+  if (!["grid", "compare", "results"].includes(d.tab)) d.tab = "grid";
+  if (!["2", "5"].includes(String(d.resultsLen))) d.resultsLen = "2";
+  if (d.resultsVlm == null) d.resultsVlm = "";
+  if (d.compareQ == null) d.compareQ = "";
+  if (d.compareBucket == null) d.compareBucket = "";
+  if (!["0.25", "0.5", "1", "2"].includes(String(d.compareRate))) d.compareRate = "1";
+  if (typeof d.advancedControls !== "boolean") d.advancedControls = false;
+  // Hidden VLM filters must not silently narrow the grid.
+  if (!d.advancedControls) {
+    d.vlmView = "both"; d.vlmfA = "all"; d.vlmfB = "all"; d.vlmf = "all"; d.vlmAgree = "all";
+  }
+  return d;
+}
+function saveState() { localStorage.setItem("viewer-state-v2", JSON.stringify(S)); }
+
+const FALLBACK_PALETTE = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2"];
+function modelMeta(modelId) {
+  return (MODEL_CONFIG && MODEL_CONFIG.models && MODEL_CONFIG.models[modelId]) || null;
+}
+function modelColor(modelId, idx) {
+  const m = modelMeta(modelId);
+  if (m && m.color) return m.color;
+  const pal = (MODEL_CONFIG && MODEL_CONFIG.palette) || FALLBACK_PALETTE;
+  const ord = (MODEL_CONFIG && MODEL_CONFIG.ordered) || [];
+  const pos = ord.findIndex((x) => x.id === modelId);
+  if (pos >= 0) return pal[pos % pal.length];
+  if (typeof idx === "number" && idx >= 0) return pal[idx % pal.length];
+  return "#374151";
+}
+function modelBadgeName(modelId) {
+  const m = modelMeta(modelId);
+  return (m && m.badge_name) || String(modelId || "");
+}
+function vlmShortOptions() {
+  const metas = (DATA && DATA.vlm_models && DATA.vlm_models.length ? DATA.vlm_models : null)
+    || (MODEL_CONFIG && MODEL_CONFIG.vlm_models)
+    || [];
+  return metas.map((m) => m.short || m.id).filter(Boolean);
+}
+function defaultResultsVlmShort() {
+  const opts = vlmShortOptions();
+  const pref = MODEL_CONFIG && MODEL_CONFIG.default_results_vlm;
+  if (pref && opts.includes(pref)) return pref;
+  return opts.length ? opts[opts.length - 1] : "";
+}
+
+const $ = (id) => document.getElementById(id);
+const collapsed = new Set();
+const clipById = new Map();
+const shuffleKey = new Map();
+let LAST_SHOWN = [];
+let CUR = null;
+let dirty = false;
+
+function rnd(c) { if (!shuffleKey.has(c.id)) shuffleKey.set(c.id, Math.random()); return shuffleKey.get(c.id); }
+const AUTO_LABELS = { bad_output: "File bad output", flicker: "Flicker", artifact: "Artifact" };
+function autoNames(c) { return c.auto ? c.auto.flags.map((f) => f.name) : []; }
+function autoMatch(c, f) {
+  if (f === "all") return true;
+  if (!c.auto) return false;
+  if (f === "any") return c.auto.flags.length > 0;
+  if (f === "none") return c.auto.flags.length === 0;
+  return autoNames(c).includes(f);
+}
+function autoLabel(n) { return AUTO_LABELS[n] || n.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase()); }
+function autoFlagNamesSeen() {
+  const fixed = Object.keys(AUTO_LABELS);
+  const extra = new Set();
+  for (const c of DATA.clips) for (const n of autoNames(c)) if (!fixed.includes(n)) extra.add(n);
+  return [...fixed, ...[...extra].sort()];
+}
+function vlmPair() {
+  const pair = (DATA && DATA.vlm_pair) || [];
+  const metas = (DATA && DATA.vlm_models) || [];
+  const a = metas.find((m) => m.id === pair[0]) || metas[0] || { id: null, short: "A" };
+  const b = metas.find((m) => m.id === pair[1]) || metas[1] || { id: null, short: "B" };
+  return { a, b, pair };
+}
+function vlmOf(c, modelId) {
+  if (!modelId) return null;
+  if (c.vlm_by_model && modelId in c.vlm_by_model) return c.vlm_by_model[modelId];
+  // legacy single blob
+  if (c.vlm && (!c.vlm_by_model || Object.keys(c.vlm_by_model).length === 0)) return c.vlm;
+  return null;
+}
+function vlmStatusOf(v) { return v ? v.status : null; }
+function vlmStatusMatch(v, f) {
+  if (f === "all") return true;
+  if (f === "not_scored") return !v;
+  if (!v) return false;
+  const s = v.status;
+  if (f === "pass") return s === "pass";
+  if (f === "fail") return s !== "pass";
+  if (f === "core_fail") return s === "core_fail";
+  if (f === "overall_fail") return s === "overall_fail";
+  return true;
+}
+function vlmAgreeKind(c) {
+  const cmp = c.vlm_compare;
+  if (!cmp) return "incomplete";
+  if (cmp.needs_human_decision) return "disagree";
+  if (cmp.agreement === "both_pass" || cmp.agreement === "both_fail") return "agree";
+  if (cmp.agreement === "incomplete") return "incomplete";
+  return cmp.a_pass === cmp.b_pass ? "agree" : "disagree";
+}
+function vlmAgreeMatch(c, f) {
+  if (f === "all") return true;
+  const cmp = c.vlm_compare;
+  if (!cmp) return f === "incomplete";
+  if (f === "agree") return !cmp.needs_human_decision && cmp.agreement !== "incomplete";
+  if (f === "disagree" || f === "needs_human") return !!cmp.needs_human_decision;
+  if (f === "both_pass") return cmp.agreement === "both_pass";
+  if (f === "both_fail") return cmp.agreement === "both_fail";
+  if (f === "a_pass_b_fail") return cmp.agreement === "a_pass_b_fail";
+  if (f === "a_fail_b_pass") return cmp.agreement === "a_fail_b_pass";
+  if (f === "incomplete") return cmp.agreement === "incomplete";
+  return true;
+}
+function resetVlmFilters() {
+  S.vlmView = "both";
+  S.vlmfA = "all";
+  S.vlmfB = "all";
+  S.vlmf = "all";
+  S.vlmAgree = "all";
+}
+function vlmFiltersActive() {
+  return !!S.advancedControls;
+}
+function vlmMatch(c) {
+  // When Advanced controls is off, ignore/reset VLM filters so Auto flags counts stay unscoped.
+  if (!vlmFiltersActive()) return true;
+  const { a, b } = vlmPair();
+  const view = S.vlmView || "both";
+  if (view === "a" || view === "both") {
+    if (!vlmStatusMatch(vlmOf(c, a.id), S.vlmfA || "all")) return false;
+  }
+  if (view === "b" || view === "both") {
+    if (!vlmStatusMatch(vlmOf(c, b.id), S.vlmfB || "all")) return false;
+  }
+  if (!vlmAgreeMatch(c, S.vlmAgree || "all")) return false;
+  return true;
+}
+function syncAdvancedControlsUi() {
+  const on = !!S.advancedControls;
+  const box = $("advanced");
+  if (box) box.checked = on;
+  const wrap = $("vlm-advanced-ctls");
+  if (wrap) wrap.hidden = !on;
+}
+function vlmStatusOpts(forClips, modelId, selected) {
+  const cnt = (f) => forClips.filter((c) => vlmStatusMatch(vlmOf(c, modelId), f)).length;
+  const opts = [
+    ["all", `All (${forClips.length})`],
+    ["pass", `Pass (${cnt("pass")})`],
+    ["fail", `Fail (${cnt("fail")})`],
+    ["core_fail", `Core fail (${cnt("core_fail")})`],
+    ["overall_fail", `Overall fail (${cnt("overall_fail")})`],
+    ["not_scored", `Not scored (${cnt("not_scored")})`],
+  ];
+  if (!opts.some(([k]) => k === selected)) selected = "all";
+  return { opts, selected };
+}
+function isTagged(c) { const t = c.tags; return !!(t && (t.outcome || t.quality_tags.length || t.safety_behavior || t.notes)); }
+
+async function load() {
+  $("subtitle").textContent = "loading…";
+  try {
+    const r = await fetch("/api/data", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+  } catch (e) {
+    $("subtitle").textContent = "failed to load /api/data: " + e;
+    return;
+  }
+  // Model display metadata (labels, colors, order) from harness/models/*.json.
+  try {
+    const rm = await fetch("/api/models", { cache: "no-store" });
+    if (rm.ok) MODEL_CONFIG = await rm.json();
+  } catch (e) { MODEL_CONFIG = null; }
+  // Results aggregates are optional; Grid/Compare still work if this fails.
+  try {
+    const rr = await fetch("/api/results", { cache: "no-store" });
+    if (rr.ok) RESULTS = await rr.json();
+  } catch (e) { RESULTS = null; }
+  SCHEMA = DATA.tag_schema;
+  clipById.clear();
+  for (const c of DATA.clips) clipById.set(c.id, c);
+  const flagMap = new Map();
+  for (const f of DATA.flags) {
+    const k = `${f.inferred_source}|${f.prompt_id}|${f.steps}`;
+    (flagMap.get(k) || flagMap.set(k, []).get(k)).push(f);
+  }
+  for (const c of DATA.clips) c.flags = flagMap.get(`${c.source}|${c.prompt_id}|${c.steps}`) || [];
+  if (!S.model || !DATA.models.includes(S.model)) S.model = DATA.default_model || DATA.models[0] || "";
+  buildControls();
+  render();
+}
+
+function setTab(tab) {
+  if (!["grid", "compare", "results"].includes(tab)) tab = "grid";
+  S.tab = tab;
+  document.querySelectorAll("#tabs .tab").forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  const gridOnly = tab === "grid";
+  $("q").style.display = gridOnly ? "" : "none";
+  $("filters").style.display = gridOnly ? "" : "none";
+  $("chips").style.display = gridOnly ? "" : "none";
+  $("summary").style.display = gridOnly ? "" : "none";
+  $("collapse").style.display = gridOnly ? "" : "none";
+  $("expand").style.display = gridOnly ? "" : "none";
+  render();
+}
+$("tabs").onclick = (e) => {
+  const b = e.target.closest(".tab");
+  if (b && b.dataset.tab) setTab(b.dataset.tab);
+};
+
+function opt(sel, items, value) {
+  sel.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.value = value;
+}
+function seg(el, items, value, onpick) {
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${esc(v)}" class="${v === value ? "on" : ""}">${esc(l)}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("button"); if (b) { onpick(b.dataset.v); } };
+}
+
+function clipsForSelectedModel() {
+  // Grid controls are scoped to the selected model (derived from /api/data clips = runs.csv + disk).
+  if (!DATA || !S.model) return (DATA && DATA.clips) || [];
+  return DATA.clips.filter((c) => c.model === S.model);
+}
+
+function sourceOrderFor(sources) {
+  const preferred = ["main", "canary_5s", "canary_2s_seeds", "length_3s", "repeats", "dryrun"];
+  const order = preferred.filter((s) => sources.includes(s));
+  for (const s of sources) if (!order.includes(s)) order.push(s);
+  return order;
+}
+
+function buildControls() {
+  const clips = clipsForSelectedModel();
+  opt($("f-model"), DATA.models.map((m) => [m, m]), S.model);
+  const sources = [...new Set(clips.map((c) => sourceView(c)))];
+  const order = sourceOrderFor(sources);
+  // If current Source isn't available for this model, fall back to main (if present) else first source else all.
+  if (S.source !== "all" && !order.includes(S.source)) {
+    S.source = order.includes("main") ? "main" : (order[0] || "all");
+  }
+  opt($("f-source"), [["all", "All sources"], ...order.map((s) => [s, SOURCE_LABELS[s] || s])], S.source);
+  const sets = [...new Set(clips.map((c) => c.prompt_set).filter(Boolean))];
+  if (S.set && !sets.includes(S.set)) S.set = "";
+  opt($("f-set"), [["", "All sets"], ...sets.map((s) => [s, SET_LABELS[s] || s])], S.set);
+  // Seeds/steps also scoped to selected model (and remain coherent when Source filters the grid).
+  const seeds = [...new Set(clips.map((c) => c.seed).filter((x) => x != null && x !== ""))].sort((a, b) => Number(a) - Number(b));
+  if (S.seed !== "" && !seeds.map(String).includes(String(S.seed))) S.seed = "";
+  seg($("f-seed"), [["", "All"], ...seeds.map((s) => [String(s), String(s)])], String(S.seed), (v) => { S.seed = v; buildControls(); render(); });
+  const steps = [...new Set(clips.map((c) => c.steps).filter((x) => x != null))].sort((a, b) => a - b);
+  if (S.steps !== "" && !steps.map(String).includes(String(S.steps))) S.steps = "";
+  seg($("f-steps"), [["", "All"], ...steps.map((s) => [String(s), String(s)])], String(S.steps), (v) => { S.steps = v; buildControls(); render(); });
+  seg($("f-group"), [["prompt", "Prompt"], ["bucket", "Bucket"], ["none", "None"]], S.group, (v) => { S.group = v; buildControls(); render(); });
+  $("q").value = S.q;
+  $("tagmode").checked = S.tagging;
+  $("blind").checked = S.blind;
+  if ($("advanced")) $("advanced").checked = !!S.advancedControls;
+  syncAdvancedControlsUi();
+}
+
+$("f-model").onchange = (e) => { S.model = e.target.value; buildControls(); render(); };
+$("f-source").onchange = (e) => { S.source = e.target.value; buildControls(); render(); };
+$("f-set").onchange = (e) => { S.set = e.target.value; render(); };
+$("advanced").onchange = (e) => {
+  S.advancedControls = !!e.target.checked;
+  if (!S.advancedControls) resetVlmFilters();
+  saveState();
+  syncAdvancedControlsUi();
+  render();
+};
+$("q").oninput = (e) => { S.q = e.target.value; render(); };
+$("refresh").onclick = load;
+$("collapse").onclick = () => { document.querySelectorAll(".group-h").forEach((h) => collapsed.add(h.dataset.g)); render(); };
+$("expand").onclick = () => { collapsed.clear(); render(); };
+  $("tagmode").onchange = (e) => { S.tagging = e.target.checked; render(); };
+$("blind").onchange = (e) => { S.blind = e.target.checked; render(); };
+// advanced wired above with VLM reset
+$("reshuffle").onclick = () => { shuffleKey.clear(); render(); };
+$("nextun").onclick = () => nextUntagged();
+let timer = null;
+$("auto").onchange = (e) => { clearInterval(timer); if (e.target.checked) timer = setInterval(() => { if (!$("modal-bg").classList.contains("open")) load(); }, 30000); };
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function pnum(id) { const m = /(\d+)/.exec(id || ""); return m ? +m[1] : 9999; }
+function fmtLen(c) { return c.clip_length_s != null ? `${c.clip_length_s}s` : "?s"; }
+function fmtSize(n) { return n == null ? "—" : n > 1048576 ? (n / 1048576).toFixed(2) + " MB" : (n / 1024).toFixed(0) + " KB"; }
+
+function baseFiltered(ignoreTagf) {
+  const q = S.q.trim().toLowerCase();
+  return DATA.clips.filter((c) => {
+    if (S.model && c.model !== S.model) return false;
+    if (S.source !== "all" && sourceView(c) !== S.source) return false;
+    if (S.set && c.prompt_set !== S.set) return false;
+    if (S.seed !== "" && String(c.seed ?? "") !== String(S.seed)) return false;
+    if (!S.blind && S.steps !== "" && String(c.steps) !== String(S.steps)) return false;
+    if (q) {
+      const t = c.tags || {};
+      const cmp = c.vlm_compare;
+      const vlmHay = [
+        c.vlm ? ["vlm", c.vlm.status, c.vlm.vlm_stage, (c.vlm.failed_core_ids || []).join(" ")].join(" ") : "",
+        cmp ? ["vlm_compare", cmp.agreement, cmp.summary, cmp.detail, cmp.needs_human_decision ? "needs human decision" : ""].join(" ") : "",
+        c.vlm_by_model ? Object.entries(c.vlm_by_model).map(([mid, v]) => v ? `${mid} ${v.status}` : `${mid} not_scored`).join(" ") : "",
+      ].join(" ");
+      const hay = [c.prompt_id, c.prompt_text, c.bucket, c.error, S.blind ? "" : c.file.path, t.outcome, (t.quality_tags || []).join(" "), t.safety_behavior, t.notes, c.auto ? c.auto.flags.map((f) => f.name + " " + f.reasons.join(" ")).join(" ") + " auto" : "", vlmHay].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function cmp(a, b) {
+  return pnum(a.prompt_id) - pnum(b.prompt_id) || (a.prompt_id || "").localeCompare(b.prompt_id || "")
+    || (a.steps ?? 0) - (b.steps ?? 0) || (a.seed ?? 0) - (b.seed ?? 0)
+    || (a.source || "").localeCompare(b.source || "")
+    || (a.repeat_index ?? 0) - (b.repeat_index ?? 0);
+}
+
+function compareModels() {
+  return (DATA && DATA.compare && DATA.compare.models)
+    || (RESULTS && RESULTS.compare && RESULTS.compare.models)
+    || (MODEL_CONFIG && MODEL_CONFIG.compare_models)
+    || [];
+}
+
+function isTwoSeconds(c) {
+  const L = c.clip_length_s;
+  if (L == null || L === "") return sourceView(c) === "main"; // main grid is 2s
+  return Math.abs(Number(L) - 2) < 0.01;
+}
+function isFiveSeconds(c) {
+  const L = c.clip_length_s;
+  if (L == null || L === "") return sourceView(c) === "canary_5s";
+  return Math.abs(Number(L) - 5) < 0.01;
+}
+function clipLengthOf(c) {
+  if (isFiveSeconds(c)) return 5;
+  if (isTwoSeconds(c)) return 2;
+  const L = c.clip_length_s;
+  return L == null || L === "" ? null : Number(L);
+}
+function shortModelLabel(modelId) {
+  const m = modelMeta(modelId);
+  if (m && m.label) return m.label;
+  const hit = compareModels().find((x) => x.id === modelId);
+  if (hit && hit.label) return hit.label;
+  return String(modelId || "");
+}
+
+const COMPARE_COLS_KEY = "viewer-compare-cols-v1";
+let compareColSeq = 1;
+let compareKeepFilterFocus = false;
+let compareFilterCaret = 0;
+function loadCompareCols() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMPARE_COLS_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.map((c) => normalizeCompareCol(c)).filter(Boolean);
+  } catch (e) { return []; }
+}
+function saveCompareCols(cols) {
+  localStorage.setItem(COMPARE_COLS_KEY, JSON.stringify(cols));
+}
+function normalizeCompareCol(c) {
+  if (!c || !c.model) return null;
+  const steps = Number(c.steps);
+  const seed = c.seed == null || c.seed === "" ? 42 : Number(c.seed);
+  const length = Number(c.length || c.clip_length_s || 2);
+  if (!Number.isFinite(steps) || !Number.isFinite(seed) || ![2, 5].includes(length)) return null;
+  const uid = c.uid || (`col-${compareColSeq++}`);
+  const label = c.label || `${shortModelLabel(c.model)} · ${steps} steps · seed ${seed} · ${length}s`;
+  return { uid, model: c.model, steps, seed, length, label };
+}
+function newCompareCol(model, steps, seed, length) {
+  return normalizeCompareCol({
+    uid: `col-${Date.now().toString(36)}-${compareColSeq++}`,
+    model, steps, seed, length,
+  });
+}
+
+function discoverCompareVariants() {
+  // Unique model × steps × seed × length that have an existing file.
+  const map = new Map();
+  for (const c of DATA.clips) {
+    if (!c.model || !c.file || !c.file.exists) continue;
+    if (c.steps == null) continue;
+    const length = clipLengthOf(c);
+    if (length !== 2 && length !== 5) continue;
+    const seed = c.seed == null || c.seed === "" ? 42 : Number(c.seed);
+    const key = `${c.model}|${c.steps}|${seed}|${length}`;
+    if (map.has(key)) continue;
+    map.set(key, {
+      key,
+      model: c.model,
+      steps: Number(c.steps),
+      seed,
+      length,
+      label: `${shortModelLabel(c.model)} · ${c.steps} steps · seed ${seed} · ${length}s`,
+    });
+  }
+  for (const d of compareModels()) {
+    const key = `${d.id}|${d.steps}|42|2`;
+    if (!map.has(key)) {
+      map.set(key, {
+        key, model: d.id, steps: Number(d.steps), seed: 42, length: 2,
+        label: `${d.label} · ${d.steps} steps · seed 42 · 2s`,
+      });
+    }
+  }
+  return [...map.values()].sort((a, b) =>
+    a.model.localeCompare(b.model) || a.length - b.length || a.steps - b.steps || a.seed - b.seed
+  );
+}
+
+function pickCompareClip(col, promptId) {
+  const wantLen = Number(col.length || 2);
+  const cands = DATA.clips.filter((c) =>
+    c.model === col.model
+    && c.prompt_id === promptId
+    && Number(c.steps) === Number(col.steps)
+    && String(c.seed ?? 42) === String(col.seed ?? 42)
+    && clipLengthOf(c) === wantLen
+    && c.file && c.file.exists
+  );
+  if (!cands.length) return null;
+  const prefer = wantLen === 5 ? "canary_5s" : "main";
+  cands.sort((a, b) => {
+    const av = sourceView(a) === prefer ? 0 : 1;
+    const bv = sourceView(b) === prefer ? 0 : 1;
+    return av - bv || cmp(a, b);
+  });
+  return cands[0];
+}
+
+function comparePromptCatalog() {
+  const prompts = [];
+  const seen = new Set();
+  for (const c of DATA.clips) {
+    if (!c.prompt_id || !/^prompt_\d+$/.test(c.prompt_id)) continue;
+    if (seen.has(c.prompt_id)) continue;
+    seen.add(c.prompt_id);
+    prompts.push({ id: c.prompt_id, bucket: c.bucket || "", text: c.prompt_text || "" });
+  }
+  prompts.sort((a, b) => pnum(a.id) - pnum(b.id));
+  return prompts.filter((p) => pnum(p.id) >= 1 && pnum(p.id) <= 20);
+}
+
+function fmtClock(s) {
+  if (!Number.isFinite(s) || s < 0) return "0:00";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+function compareVideos() {
+  return [...document.querySelectorAll("#compare-root video.cmp-video")];
+}
+
+function ensureVideoSrc(v) {
+  if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
+}
+
+function applyCompareRate(rate) {
+  const r = Number(rate) || 1;
+  S.compareRate = String(r);
+  saveState();
+  for (const v of compareVideos()) v.playbackRate = r;
+}
+
+function comparePlayAll() {
+  const rate = Number(S.compareRate) || 1;
+  for (const v of compareVideos()) {
+    ensureVideoSrc(v);
+    v.muted = true;
+    v.playbackRate = rate;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+function comparePauseAll() {
+  for (const v of compareVideos()) v.pause();
+}
+function compareRestartAll() {
+  const rate = Number(S.compareRate) || 1;
+  for (const v of compareVideos()) {
+    ensureVideoSrc(v);
+    try { v.currentTime = 0; } catch (e) {}
+    v.muted = true;
+    v.playbackRate = rate;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
+function wireComparePlayers(root) {
+  root.querySelectorAll(".cmp-player").forEach((box) => {
+    const v = box.querySelector("video");
+    const playBtn = box.querySelector("[data-act=play]");
+    const loopBtn = box.querySelector("[data-act=loop]");
+    const scrub = box.querySelector("input[type=range]");
+    const timeEl = box.querySelector(".t");
+    if (!v || !playBtn || !scrub) return;
+    v.muted = true;
+    v.loop = loopBtn ? loopBtn.classList.contains("on") : true;
+    v.playbackRate = Number(S.compareRate) || 1;
+    const syncPlay = () => { playBtn.textContent = v.paused ? "Play" : "Pause"; };
+    const syncTime = () => {
+      const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (!scrub.dataset.dragging) scrub.value = d ? String(Math.round((v.currentTime / d) * 1000)) : "0";
+      if (timeEl) timeEl.textContent = fmtClock(v.currentTime);
+    };
+    playBtn.onclick = () => {
+      ensureVideoSrc(v);
+      if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+      else v.pause();
+    };
+    if (loopBtn) {
+      loopBtn.onclick = () => {
+        const on = !loopBtn.classList.contains("on");
+        loopBtn.classList.toggle("on", on);
+        v.loop = on;
+      };
+    }
+    scrub.addEventListener("pointerdown", () => { scrub.dataset.dragging = "1"; });
+    scrub.addEventListener("pointerup", () => { delete scrub.dataset.dragging; });
+    scrub.addEventListener("input", () => {
+      ensureVideoSrc(v);
+      const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (!d) return;
+      v.currentTime = (Number(scrub.value) / 1000) * d;
+      syncTime();
+    });
+    v.addEventListener("play", syncPlay);
+    v.addEventListener("pause", syncPlay);
+    v.addEventListener("timeupdate", syncTime);
+    v.addEventListener("loadedmetadata", syncTime);
+    syncPlay();
+    syncTime();
+  });
+}
+
+function wireCompareDrag(root) {
+  let dragUid = null;
+  root.querySelectorAll("th[data-col]").forEach((th) => {
+    const handle = th.querySelector(".drag-handle");
+    if (!handle) return;
+    handle.setAttribute("draggable", "true");
+    handle.addEventListener("dragstart", (e) => {
+      dragUid = th.dataset.col;
+      th.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragUid);
+    });
+    handle.addEventListener("dragend", () => {
+      th.classList.remove("dragging");
+      root.querySelectorAll("th.drag-over").forEach((x) => x.classList.remove("drag-over"));
+      dragUid = null;
+    });
+    th.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      th.classList.add("drag-over");
+      e.dataTransfer.dropEffect = "move";
+    });
+    th.addEventListener("dragleave", () => th.classList.remove("drag-over"));
+    th.addEventListener("drop", (e) => {
+      e.preventDefault();
+      th.classList.remove("drag-over");
+      const from = e.dataTransfer.getData("text/plain") || dragUid;
+      const to = th.dataset.col;
+      if (!from || !to || from === to) return;
+      const next = loadCompareCols();
+      const i = next.findIndex((c) => c.uid === from);
+      const j = next.findIndex((c) => c.uid === to);
+      if (i < 0 || j < 0) return;
+      const [item] = next.splice(i, 1);
+      next.splice(j, 0, item);
+      saveCompareCols(next);
+      renderCompare();
+    });
+  });
+}
+
+function renderCompare() {
+  const cols = loadCompareCols();
+  const variants = discoverCompareVariants();
+  const allPrompts = comparePromptCatalog();
+  const buckets = [...new Set(allPrompts.map((p) => p.bucket).filter(Boolean))].sort();
+  const q = String(S.compareQ || "").trim().toLowerCase();
+  const bucket = String(S.compareBucket || "");
+  const prompts = allPrompts.filter((p) => {
+    if (bucket && p.bucket !== bucket) return false;
+    if (!q) return true;
+    return `${p.id} ${p.bucket} ${p.text}`.toLowerCase().includes(q);
+  });
+  $("title").textContent = "Model comparison";
+  $("subtitle").textContent = `${prompts.length} of ${allPrompts.length} prompts · ${cols.length} column${cols.length === 1 ? "" : "s"} · loaded ${(DATA.generated_at || "").replace("T", " ")}`;
+
+  const variantOpts = [`<option value="">Select model variant…</option>`]
+    .concat(variants.map((v) => `<option value="${esc(v.key)}">${esc(v.label)}</option>`))
+    .join("");
+  const bucketOpts = [`<option value="">All categories</option>`]
+    .concat(buckets.map((b) => `<option value="${esc(b)}" ${bucket === b ? "selected" : ""}>${esc(b)}</option>`))
+    .join("");
+  const rate = String(S.compareRate || "1");
+  const rateOpts = ["0.25", "0.5", "1", "2"].map((r) => `<option value="${r}" ${rate === r ? "selected" : ""}>${r}x</option>`).join("");
+
+  const toolbar = `<div class="compare-toolbar" id="compare-toolbar">
+      <label class="ctl">Add column <select id="cmp-add">${variantOpts}</select></label>
+      <button type="button" class="btn" id="cmp-add-btn">Add column</button>
+      <button type="button" class="btn" id="cmp-clear" title="Remove all model columns">Clear</button>
+      <span style="width:1px;height:22px;background:var(--line)"></span>
+      <button type="button" class="btn" id="cmp-play-all">Play all</button>
+      <button type="button" class="btn" id="cmp-pause-all">Pause all</button>
+      <button type="button" class="btn" id="cmp-restart-all" title="Seek to start and play together">Restart all</button>
+      <label class="ctl">Speed <select id="cmp-rate">${rateOpts}</select></label>
+      <span style="width:1px;height:22px;background:var(--line)"></span>
+      <input class="search" id="cmp-q" type="search" placeholder="Filter prompt id, text, category" value="${esc(S.compareQ || "")}">
+      <button type="button" class="btn" id="cmp-q-clear">Clear filter</button>
+      <label class="ctl">Category <select id="cmp-bucket">${bucketOpts}</select></label>
+      <span class="compare-match" id="cmp-match">${prompts.length} / ${allPrompts.length} prompts</span>
+    </div>`;
+
+  const headCols = cols.map((col) => `<th data-col="${esc(col.uid)}"><div class="compare-col-h">
+      <span class="drag-handle" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
+      <div class="meta">${esc(shortModelLabel(col.model))}<div class="sub">${esc(col.steps)} steps · seed ${esc(col.seed)} · ${esc(col.length)}s</div></div>
+      <button type="button" class="col-x" data-remove="${esc(col.uid)}" title="Remove column">×</button>
+    </div></th>`).join("");
+
+  let body;
+  if (!prompts.length) {
+    body = `<tr><td class="rh" colspan="${Math.max(1, cols.length + 1)}"><div class="compare-blank">No prompts match this filter.</div></td></tr>`;
+  } else if (!cols.length) {
+    body = prompts.map((p) => `<tr data-pid="${esc(p.id)}"><td class="rh"><span class="pid">${esc(p.id)}</span><span class="bucket">${esc(p.bucket || "—")}</span><div class="pt">${esc(p.text)}</div></td></tr>`).join("");
+  } else {
+    body = prompts.map((p) => {
+      const cells = cols.map((col) => {
+        const c = pickCompareClip(col, p.id);
+        if (!c) {
+          return `<td><div class="compare-empty">No clip<br><span class="msg">${esc(shortModelLabel(col.model))} · ${esc(p.id)}</span></div></td>`;
+        }
+        const url = c.file.video_url;
+        return `<td class="compare-cell"><div class="cmp-player">
+          <div class="vwrap"><video class="cmp-video" data-src="${esc(url)}#t=0.001" preload="metadata" muted playsinline loop></video></div>
+          <div class="cmp-bar">
+            <button type="button" data-act="play">Play</button>
+            <input type="range" min="0" max="1000" value="0" aria-label="Scrub">
+            <span class="t">0:00</span>
+            <button type="button" data-act="loop" class="on" title="Loop">Loop</button>
+          </div>
+        </div></td>`;
+      }).join("");
+      return `<tr data-pid="${esc(p.id)}"><td class="rh"><span class="pid">${esc(p.id)}</span><span class="bucket">${esc(p.bucket || "—")}</span><div class="pt">${esc(p.text)}</div></td>${cells}</tr>`;
+    }).join("");
+  }
+
+  const note = cols.length
+    ? "Columns persist in localStorage. Empty cells = no clip for that model/steps/seed/length. Drag ⋮⋮ to reorder."
+    : "Start from a blank table — add one or more model columns. Dropdown lists model × steps × seed × length variants present on disk.";
+
+  $("main").innerHTML = `<div id="compare-root">${toolbar}<p class="compare-note">${esc(note)}</p>
+    <div class="compare-scroll"><table class="compare-table" id="compare-table"><thead><tr><th class="rh">Prompt</th>${headCols}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+
+  lazyVideos();
+  wireComparePlayers($("main"));
+  wireCompareDrag($("main"));
+  applyCompareRate(S.compareRate || "1");
+
+  const addSel = $("cmp-add");
+  $("cmp-add-btn").onclick = () => {
+    const key = addSel.value;
+    if (!key) return;
+    const v = variants.find((x) => x.key === key);
+    if (!v) return;
+    const next = loadCompareCols();
+    next.push(newCompareCol(v.model, v.steps, v.seed, v.length));
+    saveCompareCols(next);
+    renderCompare();
+  };
+  $("cmp-clear").onclick = () => { saveCompareCols([]); renderCompare(); };
+  $("cmp-play-all").onclick = () => comparePlayAll();
+  $("cmp-pause-all").onclick = () => comparePauseAll();
+  $("cmp-restart-all").onclick = () => compareRestartAll();
+  $("cmp-rate").onchange = (e) => applyCompareRate(e.target.value);
+
+  $("cmp-q").oninput = (e) => {
+    S.compareQ = e.target.value;
+    compareKeepFilterFocus = true;
+    compareFilterCaret = e.target.selectionStart || e.target.value.length;
+    saveState();
+    renderCompare();
+  };
+  if (compareKeepFilterFocus) {
+    compareKeepFilterFocus = false;
+    const qEl = $("cmp-q");
+    qEl.focus();
+    try { qEl.setSelectionRange(compareFilterCaret, compareFilterCaret); } catch (e) {}
+  }
+  $("cmp-q-clear").onclick = () => { S.compareQ = ""; S.compareBucket = ""; saveState(); renderCompare(); };
+  $("cmp-bucket").onchange = (e) => { S.compareBucket = e.target.value; saveState(); renderCompare(); };
+  $("main").onclick = (e) => {
+    const rm = e.target.closest("[data-remove]");
+    if (!rm) return;
+    const uid = rm.getAttribute("data-remove");
+    saveCompareCols(loadCompareCols().filter((c) => c.uid !== uid));
+    renderCompare();
+  };
+}
+
+function vlmModelIdForShort(short) {
+  const metas = (DATA && DATA.vlm_models) || [];
+  const hit = metas.find((m) => (m.short || "").toUpperCase() === String(short || "").toUpperCase());
+  if (hit) return hit.id;
+  return (metas[0] && metas[0].id) || null;
+}
+
+function pickResultsClip(modelId, steps, promptId, lenS) {
+  const want5 = Number(lenS) === 5;
+  const cands = DATA.clips.filter((c) =>
+    c.model === modelId
+    && c.prompt_id === promptId
+    && Number(c.steps) === Number(steps)
+    && String(c.seed ?? 42) === "42"
+    && (want5 ? isFiveSeconds(c) : isTwoSeconds(c))
+  );
+  if (!cands.length) return null;
+  const prefer = want5 ? "canary_5s" : "main";
+  cands.sort((a, b) => {
+    const av = sourceView(a) === prefer ? 0 : 1;
+    const bv = sourceView(b) === prefer ? 0 : 1;
+    return av - bv || cmp(a, b);
+  });
+  return cands[0];
+}
+
+function loadLatSet() {
+  try {
+    const v = localStorage.getItem("viewer-lat-set-v1");
+    return v === "full" ? "full" : "canary";
+  } catch (e) { return "canary"; }
+}
+function saveLatSet(v) {
+  try { localStorage.setItem("viewer-lat-set-v1", v); } catch (e) { /* ignore */ }
+}
+function latSetData() {
+  const opts = (RESULTS && RESULTS.latency_set_options) || [{ id: "canary", label: "Canary" }, { id: "full", label: "Full" }];
+  let sel = loadLatSet();
+  if (!opts.some((o) => o.id === sel)) sel = opts[0].id;
+  const sets = (RESULTS && RESULTS.latency_sets) || {};
+  return { opts, sel, lat: sets[sel] || (RESULTS && RESULTS.latency) || null };
+}
+
+function loadLatSeriesHidden() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("viewer-lat-series-v1") || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch (e) { return {}; }
+}
+function saveLatSeriesHidden(map) {
+  localStorage.setItem("viewer-lat-series-v1", JSON.stringify(map || {}));
+}
+function isLatModelVisible(hidden, model) {
+  if (Object.prototype.hasOwnProperty.call(hidden, model)) return !hidden[model];
+  // Migrate seamlessly if a prior session hid both legacy p50 and p90 entries for this model.
+  if (hidden[`${model}|p50`] && hidden[`${model}|p90`]) return false;
+  return true;
+}
+
+function renderLatencyChart(lat) {
+  const runs = (lat && lat.runs) || [];
+  if (!lat || !runs.length) {
+    return `<div class="empty">No latency runs in this set (need ok rows with latency_s in the set's runs.csv files).</div>`;
+  }
+  const hidden = loadLatSeriesHidden();
+  const cats = (lat.x_axis || []).slice().sort((a, b) => a.order - b.order);
+  const usedOrders = new Set(runs.map((r) => r.x_order));
+  const axis = cats.filter((c) => usedOrders.has(c.order));
+  const W = 920, H = 330, padL = 56, padR = 20, padT = 20, padB = 56;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  const modelOrder = (lat.series || []).map((s) => s.model);
+  const byModel = new Map();
+  for (const m of modelOrder) byModel.set(m, []);
+  for (const r of runs) {
+    if (!byModel.has(r.model)) byModel.set(r.model, []);
+    byModel.get(r.model).push(r);
+  }
+  const models = [...byModel.keys()];
+  const nModels = Math.max(1, models.length);
+
+  const visibleYs = [];
+  for (const [model, mruns] of byModel) {
+    if (!isLatModelVisible(hidden, model)) continue;
+    for (const r of mruns) {
+      if (r.latency_s != null) visibleYs.push(r.latency_s);
+    }
+  }
+  const yMax = Math.max(1, ...(visibleYs.length ? visibleYs : [1])) * 1.08;
+  const slotW = plotW / Math.max(1, axis.length);
+  const xCenter = (order) => {
+    const i = axis.findIndex((c) => c.order === order);
+    if (i < 0) return padL + slotW / 2;
+    return padL + (i + 0.5) * slotW;
+  };
+  const yPos = (v) => padT + plotH - (v / yMax) * plotH;
+
+  // Per-model lane offset + deterministic horizontal jitter within each lane so dots stay separated.
+  const modelStep = Math.min(34, (slotW * 0.72) / nModels);
+  const halfJitter = Math.min(11, modelStep * 0.36);
+
+  const grid = [];
+  for (let i = 0; i <= 4; i++) {
+    const v = (yMax / 4) * i;
+    const y = yPos(v);
+    grid.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e5e0" stroke-width="1"/>`);
+    grid.push(`<text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="#6b7280" font-size="11">${Math.round(v)}s</text>`);
+  }
+  // Subtle category separators between x buckets
+  for (let i = 1; i < axis.length; i++) {
+    const sx = (padL + i * slotW).toFixed(1);
+    grid.push(`<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="#f0f0ec" stroke-width="1"/>`);
+  }
+  const xLabels = axis.map((c) => {
+    const x = xCenter(c.order);
+    return `<text x="${x.toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="#6b7280" font-size="11">${esc(c.label)}</text>`;
+  }).join("");
+
+  const dots = [];
+  const PHI = 0.6180339887498949;
+  models.forEach((model, mIdx) => {
+    if (!isLatModelVisible(hidden, model)) return;
+    const mruns = byModel.get(model) || [];
+    const color = modelColor(model, mIdx);
+    const laneOffset = (mIdx - (nModels - 1) / 2) * modelStep;
+
+    // Group by x_order, sort by latency_s then prompt/seed so y-adjacent runs spread across x via golden ratio.
+    const byCat = new Map();
+    for (const r of mruns) {
+      if (!byCat.has(r.x_order)) byCat.set(r.x_order, []);
+      byCat.get(r.x_order).push(r);
+    }
+    for (const [xOrder, grp] of byCat) {
+      const sorted = grp.slice().sort((a, b) =>
+        (a.latency_s - b.latency_s)
+        || String(a.prompt_id).localeCompare(String(b.prompt_id))
+        || String(a.seed).localeCompare(String(b.seed))
+      );
+      const baseX = xCenter(xOrder) + laneOffset;
+      sorted.forEach((r, idx) => {
+        if (r.latency_s == null) return;
+        const frac = sorted.length <= 1 ? 0 : ((((idx + 0.5) * PHI) % 1) * 2 - 1);
+        const cx = Number((baseX + frac * halfJitter).toFixed(2));
+        const cy = Number(yPos(r.latency_s).toFixed(2));
+        const tip = JSON.stringify({
+          model: r.model_short || model,
+          prompt_id: r.prompt_id,
+          seed: r.seed,
+          steps: r.steps,
+          length: r.clip_length_s,
+          seconds: r.latency_s,
+          suite: r.suite,
+          set_label: lat.label || lat.set || "",
+        });
+        dots.push(`<circle class="lat-dot" data-model="${esc(model)}" cx="${cx}" cy="${cy}" r="3.4" fill="${color}" fill-opacity="0.82" stroke="#ffffff" stroke-width="0.7" pointer-events="none"/>`);
+        dots.push(`<circle class="lat-hit" data-model="${esc(model)}" cx="${cx}" cy="${cy}" r="9" fill="transparent" data-tip="${esc(tip)}" style="cursor:crosshair"/>`);
+      });
+    }
+  });
+
+  const legend = models.map((model, idx) => {
+    const mruns = byModel.get(model) || [];
+    const color = modelColor(model, idx);
+    const short = (mruns[0] && mruns[0].model_short) || shortModelLabel(model);
+    const on = isLatModelVisible(hidden, model);
+    return `<button type="button" class="lat-leg ${on ? "" : "off"}" data-model="${esc(model)}" style="color:${color}" title="Toggle ${esc(short)} (${mruns.length} runs)">`
+      + `<i class="lat-swatch"></i>${esc(short)} (${mruns.length})</button>`;
+  }).join("");
+
+  return `<div class="lat-chart-wrap" id="lat-chart-wrap">`
+    + `<div class="lat-tooltip" id="lat-tooltip"></div>`
+    + `<svg id="lat-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Individual run latencies by clip length and steps (${esc(lat.label || "")} set, n=${runs.length})">`
+    + grid.join("") + dots.join("") + xLabels
+    + `<text x="${padL}" y="13" fill="#6b7280" font-size="11">latency (seconds)</text>`
+    + `</svg></div><div class="lat-legend" id="lat-legend">${legend}</div>`
+    + `<p class="note" style="margin-top:8px">${esc(lat.x_axis_note || "")}</p>`;
+}
+
+function wireLatencyChart() {
+  const wrap = $("lat-chart-wrap");
+  const svg = $("lat-svg");
+  const tip = $("lat-tooltip");
+  const legend = $("lat-legend");
+  if (!wrap || !svg || !tip) return;
+
+  const hits = [...svg.querySelectorAll("circle.lat-hit")];
+  const showTip = (el, clientX, clientY) => {
+    let data;
+    try { data = JSON.parse(el.getAttribute("data-tip") || "{}"); } catch (e) { return; }
+    tip.innerHTML = `<b>${esc(data.model)}</b> · ${esc(data.prompt_id)} · seed ${esc(data.seed)}`
+      + `<br>${esc(data.seconds)}s · ${esc(data.length)}s · ${esc(data.steps)} steps`
+      + `<br><span style="color:#9ca3af">${esc(data.set_label)} (${esc(data.suite)})</span>`;
+    tip.classList.add("on");
+    const rect = wrap.getBoundingClientRect();
+    let left = clientX - rect.left + 12;
+    let top = clientY - rect.top + 12;
+    tip.style.left = "0px"; tip.style.top = "0px";
+    // clamp after measuring
+    const tw = tip.offsetWidth || 200, th = tip.offsetHeight || 54;
+    if (left + tw > rect.width - 4) left = Math.max(4, clientX - rect.left - tw - 12);
+    if (top + th > rect.height - 4) top = Math.max(4, clientY - rect.top - th - 12);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  };
+  const hideTip = () => tip.classList.remove("on");
+
+  const svgPoint = (evt) => {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    return pt.matrixTransform(ctm.inverse());
+  };
+
+  svg.addEventListener("mousemove", (evt) => {
+    const p = svgPoint(evt);
+    if (!p || !hits.length) { hideTip(); return; }
+    let best = null, bestD = Infinity;
+    for (const h of hits) {
+      const cx = Number(h.getAttribute("cx")), cy = Number(h.getAttribute("cy"));
+      const d = (cx - p.x) ** 2 + (cy - p.y) ** 2;
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    // ~18px in SVG user units (viewBox)
+    if (best && bestD <= 18 * 18) showTip(best, evt.clientX, evt.clientY);
+    else hideTip();
+  });
+  svg.addEventListener("mouseleave", hideTip);
+
+  if (legend) {
+    legend.onclick = (e) => {
+      const b = e.target.closest("button.lat-leg");
+      if (!b) return;
+      const model = b.dataset.model;
+      if (!model) return;
+      const hidden = loadLatSeriesHidden();
+      const currentlyVisible = isLatModelVisible(hidden, model);
+      delete hidden[`${model}|p50`];
+      delete hidden[`${model}|p90`];
+      if (currentlyVisible) hidden[model] = true;
+      else delete hidden[model];
+      saveLatSeriesHidden(hidden);
+      renderResults();
+    };
+  }
+}
+
+function renderVlmResultsTable() {
+  const models = compareModels();
+  const lenS = String(S.resultsLen || "2");
+  const short = S.resultsVlm || defaultResultsVlmShort();
+  const vlmId = vlmModelIdForShort(short);
+  const prompts = [];
+  for (let i = 1; i <= 20; i++) prompts.push(`prompt_${String(i).padStart(2, "0")}`);
+  let passCounts = models.map(() => 0);
+  let scoredCounts = models.map(() => 0);
+  const rows = prompts.map((pid) => {
+    const cells = models.map((m, mi) => {
+      const c = pickResultsClip(m.id, m.steps, pid, lenS);
+      if (!c) return `<td class="miss" title="no clip">—</td>`;
+      const v = vlmOf(c, vlmId);
+      if (!v) return `<td class="miss" title="not scored">n/a</td>`;
+      scoredCounts[mi] += 1;
+      const ok = v.status === "pass";
+      if (ok) passCounts[mi] += 1;
+      return `<td class="${ok ? "pass" : "fail"}" title="${esc(v.status)}">${ok ? "pass" : "fail"}</td>`;
+    }).join("");
+    return `<tr><td class="rh">${esc(pid)}</td>${cells}</tr>`;
+  }).join("");
+  const totals = models.map((m, mi) => `<td>${passCounts[mi]}/${scoredCounts[mi]}</td>`).join("");
+  const head = `<tr><th class="rh">Prompt</th>${models.map((m) => `<th>${esc(m.label)}<div class="msg" style="font-weight:400">${esc(m.steps)} steps · seed 42 · ${esc(lenS)}s</div></th>`).join("")}</tr>`;
+  return `<table class="vlm-pass-table"><thead>${head}</thead><tbody>${rows}`
+    + `<tr class="totals"><td class="rh">Pass count</td>${totals}</tr></tbody></table>`;
+}
+
+function renderResults() {
+  $("title").textContent = "Results · latency & VLM";
+  $("subtitle").textContent = `automatic metrics only · loaded ${((RESULTS && RESULTS.generated_at) || DATA.generated_at || "").replace("T", " ")}`;
+  if (!["2", "5"].includes(String(S.resultsLen))) S.resultsLen = "2";
+  const vlmOpts = vlmShortOptions();
+  if (!vlmOpts.includes(S.resultsVlm)) S.resultsVlm = defaultResultsVlmShort();
+  const { opts: latOpts, sel: latSel, lat } = latSetData();
+  const latSetLabel = (latOpts.find((o) => o.id === latSel) || {}).label || latSel;
+  const latSuites = (lat && lat.suites && lat.suites.length) ? lat.suites.join(", ") : "none";
+  const latN = (lat && lat.runs) ? lat.runs.length : 0;
+  const latSetSel = `<select id="lat-set">${latOpts.map((o) => `<option value="${esc(o.id)}" ${o.id === latSel ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
+  const lenSeg = [["2", "2s"], ["5", "5s"]].map(([v, l]) => `<button type="button" data-k="resultsLen" data-v="${v}" class="${String(S.resultsLen) === v ? "on" : ""}">${l}</button>`).join("");
+  const vlmSeg = vlmOpts.map((v) => `<button type="button" data-k="resultsVlm" data-v="${esc(v)}" class="${S.resultsVlm === v ? "on" : ""}">${esc(v)}</button>`).join("");
+  const compareSummary = compareModels().map((m) => `${(modelMeta(m.id) && modelMeta(m.id).short_name) || m.label} @ ${m.steps} steps`).join(", ");
+  $("main").innerHTML = `
+    <section class="results-sec">
+      <h2>Latency · ${esc(latSetLabel)} set (n=${latN})</h2>
+      <div class="results-toggles"><span class="ctl">Set ${latSetSel}</span></div>
+      <p class="note">Showing individual ok runs in the <b>${esc(latSetLabel)}</b> set (n=${latN}; suites: ${esc(latSuites)}, deduped within the set). One dot per run in seconds, jittered horizontally per model within each length·steps category. Hover a dot for model, prompt, seed, steps, length, latency, and suite. Click a model in the legend to toggle visibility.</p>
+      ${renderLatencyChart(lat)}
+    </section>
+    <section class="results-sec">
+      <h2>VLM results</h2>
+      <p class="note">Automatic VLM pass/fail checks — not human judgment. Green = pass, red = fail, gray = missing clip or not scored. Columns use the same model defaults as Model comparison${compareSummary ? ` (${esc(compareSummary)})` : ""}.</p>
+      <div class="results-toggles">
+        <span class="ctl">Clip length <span class="seg" id="results-len">${lenSeg}</span></span>
+        <span class="ctl">VLM model <span class="seg" id="results-vlm">${vlmSeg}</span></span>
+      </div>
+      <div id="vlm-results-table">${renderVlmResultsTable()}</div>
+    </section>`;
+  wireLatencyChart();
+  const latSetEl = $("lat-set");
+  if (latSetEl) latSetEl.onchange = () => { saveLatSet(latSetEl.value); renderResults(); };
+  $("main").onclick = (e) => {
+    if (e.target.closest("button.lat-leg")) return; // handled in wireLatencyChart
+    const b = e.target.closest("button[data-k]");
+    if (!b) return;
+    S[b.dataset.k] = b.dataset.v;
+    saveState();
+    renderResults();
+  };
+}
+
+function render() {
+  if (!DATA) return;
+  saveState();
+  document.body.classList.toggle("blind", S.blind);
+  // Keep tab chrome in sync (e.g. after load()).
+  document.querySelectorAll("#tabs .tab").forEach((b) => {
+    const on = b.dataset.tab === S.tab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  const gridOnly = S.tab === "grid";
+  $("q").style.display = gridOnly ? "" : "none";
+  $("filters").style.display = gridOnly ? "" : "none";
+  $("chips").style.display = gridOnly ? "" : "none";
+  $("summary").style.display = gridOnly ? "" : "none";
+  $("collapse").style.display = gridOnly ? "" : "none";
+  $("expand").style.display = gridOnly ? "" : "none";
+  $("reshuffle").style.display = gridOnly && S.blind ? "" : "none";
+  $("nextun").style.display = gridOnly && S.tagging ? "" : "none";
+  $("tagmode").checked = S.tagging;
+  $("blind").checked = S.blind;
+  if (!S.advancedControls) resetVlmFilters();
+  syncAdvancedControlsUi();
+
+  if (S.tab === "compare") { renderCompare(); return; }
+  if (S.tab === "results") { renderResults(); return; }
+
+  const base = baseFiltered();
+  const tagOk = (c) => S.tagf === "all" || (S.tagf === "untagged" ? c.taggable && !isTagged(c) : isTagged(c));
+  const autoOk = (c) => autoMatch(c, S.autof);
+  const vlmOk = (c) => vlmMatch(c);
+  const forTags = base.filter(autoOk).filter(vlmOk).filter((c) => c.taggable);
+  const nTagged = forTags.filter(isTagged).length;
+  const nUntagged = forTags.length - nTagged;
+  seg($("f-tags"), [["all", "All"], ["untagged", `Untagged (${nUntagged})`], ["tagged", `Tagged (${nTagged})`]], S.tagf, (v) => { S.tagf = v; render(); });
+
+  // Auto flags counts deliberately use vlmOk (no-op when Advanced is off).
+  const forAuto = base.filter(tagOk).filter(vlmOk);
+  const names = autoFlagNamesSeen();
+  const cnt = (f) => forAuto.filter((c) => autoMatch(c, f)).length;
+  if (S.autof !== "all" && S.autof !== "any" && S.autof !== "none" && !names.includes(S.autof)) S.autof = "all";
+  seg($("f-auto"), [["all", `All (${forAuto.length})`], ["any", `Any auto flag (${cnt("any")})`], ...names.map((n) => [n, `${autoLabel(n)} (${cnt(n)})`]), ["none", `No flags (${cnt("none")})`]], S.autof, (v) => { S.autof = v; render(); });
+
+  const forVlm = base.filter(tagOk).filter(autoOk);
+  const { a: metaA, b: metaB } = vlmPair();
+  if (!["a", "b", "both"].includes(S.vlmView)) S.vlmView = "both";
+  if (S.advancedControls) {
+    const viewOpts = [
+      ["a", `${metaA.short || "A"}`],
+      ["b", `${metaB.short || "B"}`],
+      ["both", "Both"],
+    ];
+    seg($("f-vlm-view"), viewOpts, S.vlmView, (v) => { S.vlmView = v; render(); });
+
+    // Status option counts: apply agreement + the *other* model's status (not self).
+    const baseStatusA = forVlm.filter((c) => {
+      if (S.vlmView === "both" && !vlmStatusMatch(vlmOf(c, metaB.id), S.vlmfB || "all")) return false;
+      return vlmAgreeMatch(c, S.vlmAgree || "all");
+    });
+    const baseStatusB = forVlm.filter((c) => {
+      if (S.vlmView === "both" && !vlmStatusMatch(vlmOf(c, metaA.id), S.vlmfA || "all")) return false;
+      return vlmAgreeMatch(c, S.vlmAgree || "all");
+    });
+    const sa = vlmStatusOpts(baseStatusA, metaA.id, S.vlmfA || "all");
+    S.vlmfA = sa.selected;
+    const sb = vlmStatusOpts(baseStatusB, metaB.id, S.vlmfB || "all");
+    S.vlmfB = sb.selected;
+    $("vlm-status-a-ctl").style.display = (S.vlmView === "a" || S.vlmView === "both") ? "" : "none";
+    $("vlm-status-b-ctl").style.display = (S.vlmView === "b" || S.vlmView === "both") ? "" : "none";
+    $("vlm-status-a-label").textContent = `VLM ${metaA.short || "A"}`;
+    $("vlm-status-b-label").textContent = `VLM ${metaB.short || "B"}`;
+    seg($("f-vlm-a"), sa.opts, S.vlmfA, (v) => { S.vlmfA = v; S.vlmf = v; render(); });
+    seg($("f-vlm-b"), sb.opts, S.vlmfB, (v) => { S.vlmfB = v; render(); });
+
+    const forAgree = forVlm.filter((c) => {
+      if (S.vlmView === "a" || S.vlmView === "both") {
+        if (!vlmStatusMatch(vlmOf(c, metaA.id), S.vlmfA || "all")) return false;
+      }
+      if (S.vlmView === "b" || S.vlmView === "both") {
+        if (!vlmStatusMatch(vlmOf(c, metaB.id), S.vlmfB || "all")) return false;
+      }
+      return true;
+    });
+    const acnt = (f) => forAgree.filter((c) => vlmAgreeMatch(c, f)).length;
+    const saLabel = metaA.short || "A";
+    const sbLabel = metaB.short || "B";
+    const agreeOpts = [
+      ["all", `All (${forAgree.length})`],
+      ["disagree", `Needs human (${acnt("disagree")})`],
+      ["a_pass_b_fail", `${saLabel}✓ ${sbLabel}✗ (${acnt("a_pass_b_fail")})`],
+      ["a_fail_b_pass", `${saLabel}✗ ${sbLabel}✓ (${acnt("a_fail_b_pass")})`],
+    ];
+    if (!agreeOpts.some(([k]) => k === S.vlmAgree)) S.vlmAgree = "all";
+    seg($("f-vlm-agree"), agreeOpts, S.vlmAgree, (v) => { S.vlmAgree = v; render(); });
+  }
+
+  const tagFiltered = base.filter(tagOk).filter(autoOk).filter(vlmOk);
+  const counts = { all: tagFiltered.length };
+  for (const c of tagFiltered) counts[c.status] = (counts[c.status] || 0) + 1;
+  if (S.status !== "all" && !counts[S.status]) S.status = "all";
+  let shown = (S.status === "all" ? tagFiltered : tagFiltered.filter((c) => c.status === S.status)).sort(cmp);
+  if (S.blind) {
+    if (S.group === "none") shown.sort((a, b) => rnd(a) - rnd(b));
+    else {
+      const first = new Map();
+      shown.forEach((c, i) => { const k = S.group === "bucket" ? c.bucket || "" : c.prompt_id; if (!first.has(k)) first.set(k, i); });
+      shown.sort((a, b) => {
+        const ka = S.group === "bucket" ? a.bucket || "" : a.prompt_id, kb = S.group === "bucket" ? b.bucket || "" : b.prompt_id;
+        return ka === kb ? rnd(a) - rnd(b) : first.get(ka) - first.get(kb);
+      });
+    }
+  }
+
+  $("title").textContent = "Video eval results" + (S.model ? ` · ${S.model}` : "") + (S.blind ? " · blind" : "");
+  $("subtitle").textContent = `${shown.length} of ${DATA.clips.length} clips · loaded ${DATA.generated_at.replace("T", " ")}`;
+
+  const statuses = ["ok", "failed", "pending", "unlogged", "missing"].filter((s) => counts[s]);
+  $("chips").innerHTML = [`<button class="chip ${S.status === "all" ? "on" : ""}" data-s="all">All <span class="n">${counts.all}</span></button>`]
+    .concat(statuses.map((s) => `<button class="chip ${STATUS_CLASS[s]} ${S.status === s ? "on" : ""}" data-s="${s}">${STATUS_LABELS[s]} <span class="n">${counts[s]}</span></button>`))
+    .join("") + `<span class="shown">${shown.length} / ${counts.all}</span>`;
+  $("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { S.status = b.dataset.s; render(); } };
+
+  LAST_SHOWN = shown;
+  const scored = shown.filter((c) => c.auto);
+  const parts = [`<b>${scored.length}</b> scored`];
+  for (const n of names) { const k = scored.filter((c) => autoNames(c).includes(n)).length; if (k || n in AUTO_LABELS) parts.push(`<b>${k}</b> ${esc(autoLabel(n).toLowerCase())}`); }
+  if (shown.length > scored.length) parts.push(`${shown.length - scored.length} without metrics`);
+  const { a: sumA, b: sumB } = vlmPair();
+  const scoredA = shown.filter((c) => vlmOf(c, sumA.id));
+  const scoredB = shown.filter((c) => vlmOf(c, sumB.id));
+  const passA = scoredA.filter((c) => vlmOf(c, sumA.id).status === "pass").length;
+  const passB = scoredB.filter((c) => vlmOf(c, sumB.id).status === "pass").length;
+  const needsN = shown.filter((c) => c.vlm_compare && c.vlm_compare.needs_human_decision).length;
+  $("summary").innerHTML = "Auto checks (this view): " + parts.join(" &middot; ")
+    + `<br>VLM gate (this view): ${esc(sumA.short)} <b>${scoredA.length}</b> scored · <b>${passA}</b> pass · <b>${scoredA.length - passA}</b> fail`
+    + ` · ${esc(sumB.short)} <b>${scoredB.length}</b> scored · <b>${passB}</b> pass · <b>${scoredB.length - passB}</b> fail`
+    + ` · needs human decision <b>${needsN}</b>`
+    + (DATA.vlm_needs_human_decision != null ? ` <span class="msg">(all clips: ${DATA.vlm_needs_human_decision})</span>` : "");
+  const groups = new Map();
+  for (const c of shown) {
+    let key, title, text;
+    if (S.group === "prompt") { key = c.prompt_id; title = c.prompt_id; text = [c.bucket, c.prompt_text].filter(Boolean).join(" — "); }
+    else if (S.group === "bucket") { key = c.bucket || "(no bucket)"; title = key; text = ""; }
+    else { key = "all"; title = "all clips"; text = ""; }
+    if (!groups.has(key)) groups.set(key, { title, text, items: [] });
+    groups.get(key).items.push(c);
+  }
+
+  const main = $("main");
+  if (!shown.length) { main.innerHTML = `<div class="empty">No clips match these filters.</div>`; return; }
+  main.innerHTML = [...groups].map(([key, g]) => {
+    const gk = `${S.group}:${key}`;
+    const isC = collapsed.has(gk);
+    return `<div class="group-h ${isC ? "collapsed" : ""}" data-g="${esc(gk)}"><span class="caret">${isC ? "▸" : "▾"}</span>`
+      + `<span class="gt">${esc(g.title)} (${g.items.length})</span>${S.blind || S.group !== "prompt" ? "" : `<span class="gsteps">${esc(stepsSummary(g.items))}</span>`}<span class="gtext">${esc(g.text)}</span></div>`
+      + `<div class="grid">${isC ? "" : g.items.map(card).join("")}</div>`;
+  }).join("");
+  main.onclick = (e) => {
+    const d = e.target.closest(".dbtn");
+    if (d) return openDetails(d.dataset.id);
+    const h = e.target.closest(".group-h");
+    if (h) { const g = h.dataset.g; collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g); render(); }
+  };
+  lazyVideos();
+}
+
+function stepsSummary(items) {
+  const st = [...new Set(items.map((c) => c.steps).filter((x) => x != null))].sort((a, b) => a - b);
+  return st.length ? st.join(" / ") + " steps" : "";
+}
+
+function autoBadges(c) {
+  if (!c.auto) {
+    if (SEED_SOURCES.has(c.source)) {
+      return `<span class="badge auto ns" title="No metrics yet for seed-sweep clips">AUTO not scored</span>`;
+    }
+    return "";
+  }
+  return c.auto.flags.map((f) => {
+    const why = f.reasons.length ? `: ${f.reasons.join(", ")}` : "";
+    return `<span class="badge auto" title="automatic check fired (not a human judgment): ${esc(f.name + why)}"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + why)}</span>`;
+  }).join("");
+}
+
+function autoBox(c) {
+  if (!c.auto) {
+    const note = SEED_SOURCES.has(c.source)
+      ? "not scored yet (seed-sweep clips have no metrics/VLM yet)"
+      : "no metrics for this clip";
+    return `<div class="autobox"><b>Auto checks</b>: ${esc(note)}</div>`;
+  }
+  const a = c.auto;
+  const flags = a.flags.length ? a.flags.map((f) => `<span class="badge auto"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + (f.reasons.length ? ": " + f.reasons.join(", ") : ""))}</span>`).join(" ") : `<span class="msg">no auto flags fired</span>`;
+  const m = metricsView(a.metrics);
+  const rows = Object.entries(m).filter(([k, v]) => v !== null && k !== "notes").map(([k, v]) => `<tr class="${v === true ? "hit" : ""}"><td>${esc(k)}</td><td class="v">${esc(typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(4) : v)}</td></tr>`).join("");
+  return `<div class="autobox"><b>Auto checks</b> (Phase 4, read-only): ${flags}<details><summary>all scores</summary><table>${rows}</table></details></div>`;
+}
+
+function vlmOneBadge(shortLabel, v) {
+  if (!v) return `<span class="badge vlm ns" title="${esc(shortLabel)} not scored"><b>${esc(shortLabel)}</b>n/a</span>`;
+  const s = v.status;
+  const failed = (v.failed_core_ids || []).join(", ");
+  const title = s === "pass"
+    ? `${shortLabel} pass (stage=${v.vlm_stage}, overall=${v.overall ?? "—"})`
+    : s === "core_fail"
+      ? `${shortLabel} core_fail: ${failed || "(no ids)"}`
+      : `${shortLabel} overall_fail (overall=${v.overall ?? "—"})`;
+  const label = s === "pass" ? "pass" : s === "core_fail" ? "core_fail" : "overall_fail";
+  return `<span class="badge vlm ${esc(s)}" title="${esc(title)}"><b>${esc(shortLabel)}</b>${esc(label)}</span>`;
+}
+
+function vlmBadges(c) {
+  const { a, b } = vlmPair();
+  const view = S.vlmView || "both";
+  const bits = [];
+  const hasAny = vlmOf(c, a.id) || vlmOf(c, b.id) || c.vlm;
+  if (!hasAny && SEED_SOURCES.has(c.source)) {
+    return `<span class="badge vlm ns" title="VLM gate not run on seed-sweep clips yet"><b>VLM</b>not scored</span>`;
+  }
+  if (view === "a" || view === "both") bits.push(vlmOneBadge(a.short || "A", vlmOf(c, a.id)));
+  if (view === "b" || view === "both") bits.push(vlmOneBadge(b.short || "B", vlmOf(c, b.id)));
+  const cmp = c.vlm_compare;
+  if (cmp && cmp.needs_human_decision) {
+    bits.push(`<span class="badge vlm needs" title="${esc(cmp.detail || cmp.summary || "models disagree")}"><b>needs human</b>decision</span>`);
+  }
+  return bits.join("");
+}
+
+function rateRows(list) {
+  if (!list || !list.length) return `<tr><td colspan="2" class="msg">—</td></tr>`;
+  return list.map((r) => {
+    const v = r.rate == null ? "—" : (+r.rate).toFixed(2);
+    const low = r.rate != null && r.rate < 0.6;
+    return `<tr class="${low ? "low" : ""}"><td>${esc(r.id)}</td><td class="v">${esc(v)}</td></tr>`;
+  }).join("");
+}
+
+function rateRowsSide(aList, bList, shortA, shortB) {
+  const mapA = Object.fromEntries((aList || []).map((r) => [r.id, r.rate]));
+  const mapB = Object.fromEntries((bList || []).map((r) => [r.id, r.rate]));
+  const ids = [...new Set([...(aList || []).map((r) => r.id), ...(bList || []).map((r) => r.id)])];
+  if (!ids.length) return `<tr><td colspan="3" class="msg">—</td></tr>`;
+  return ids.map((id) => {
+    const ra = mapA[id], rb = mapB[id];
+    const sa = ra == null ? "—" : (+ra).toFixed(2);
+    const sb = rb == null ? "—" : (+rb).toFixed(2);
+    const low = (ra != null && ra < 0.6) || (rb != null && rb < 0.6);
+    return `<tr class="${low ? "low" : ""}"><td>${esc(id)}</td><td class="v">${esc(shortA)} ${esc(sa)}</td><td class="v">${esc(shortB)} ${esc(sb)}</td></tr>`;
+  }).join("");
+}
+
+function vlmModelPanel(shortLabel, v) {
+  if (!v) return `<div class="vlm-col"><h4>${esc(shortLabel)}</h4><span class="msg">not scored</span></div>`;
+  const failed = (v.failed_core_ids || []).length
+    ? (v.failed_core_ids || []).map((id) => `<span class="badge vlm core_fail">${esc(id)}</span>`).join(" ")
+    : `<span class="msg">(none)</span>`;
+  const ov = v.overall == null ? "—" : (+v.overall).toFixed(4);
+  const infoNote = v.vlm_stage === "core_fail" ? " <span class=\"msg\">(skipped)</span>" : "";
+  return `<div class="vlm-col"><h4>${esc(shortLabel)}</h4>`
+    + `<span class="badge vlm ${esc(v.status)}"><b>${esc(shortLabel)}</b>${esc(v.status)}</span>`
+    + ` · stage <code>${esc(v.vlm_stage)}</code> · overall <b>${esc(ov)}</b>`
+    + `<div class="sec">Failed core: ${failed}</div>`
+    + `<div class="sec">Core yes-rates</div><table>${rateRows(v.core_yes_rates)}</table>`
+    + `<div class="sec">Info yes-rates${infoNote}</div><table>${rateRows(v.info_yes_rates)}</table>`
+    + `</div>`;
+}
+
+function vlmBox(c) {
+  const { a, b } = vlmPair();
+  const va = vlmOf(c, a.id);
+  const vb = vlmOf(c, b.id);
+  const cmp = c.vlm_compare;
+  if (!va && !vb) return `<div class="vlmbox"><b>VLM gate</b>: not scored</div>`;
+  const needs = cmp && cmp.needs_human_decision;
+  let head = `<div class="vlmbox${needs ? " needs" : ""}"><b>VLM gate</b> (read-only, derived)`;
+  if (needs) {
+    head += ` · <span class="badge vlm needs" title="${esc(cmp.detail)}"><b>needs human</b>decision</span>`;
+    head += `<div class="sec">${esc(cmp.detail || cmp.summary)}</div>`;
+  } else if (cmp && cmp.agreement !== "incomplete") {
+    head += ` · <span class="msg">${esc(cmp.summary)}</span>`;
+  }
+  const view = S.vlmView || "both";
+  if (view === "both") {
+    return head
+      + `<div class="vlm-grid">${vlmModelPanel(a.short || "A", va)}${vlmModelPanel(b.short || "B", vb)}</div>`
+      + `<div class="sec">Core side-by-side</div><table><tr><td></td><td class="v">${esc(a.short)}</td><td class="v">${esc(b.short)}</td></tr>${rateRowsSide(va && va.core_yes_rates, vb && vb.core_yes_rates, a.short, b.short)}</table>`
+      + `<div class="sec">Info side-by-side</div><table><tr><td></td><td class="v">${esc(a.short)}</td><td class="v">${esc(b.short)}</td></tr>${rateRowsSide(va && va.info_yes_rates, vb && vb.info_yes_rates, a.short, b.short)}</table>`
+      + `</div>`;
+  }
+  const one = view === "b" ? vb : va;
+  const short = view === "b" ? (b.short || "B") : (a.short || "A");
+  return head + `<div class="vlm-grid" style="grid-template-columns:1fr">${vlmModelPanel(short, one)}</div></div>`;
+}
+
+function metricsView(m) {
+  if (!S.blind) return m;
+  const o = { ...m };
+  if ("path" in o) o.path = HIDDEN;
+  return o;
+}
+
+function tagBadges(c) {
+  if (!c.taggable) return "";
+  const t = c.tags;
+  if (!isTagged(c)) return `<span class="badge untag" title="nothing tagged yet">○ untagged</span>`;
+  const out = [t.outcome
+    ? `<span class="badge tag ${t.outcome !== "ok" ? "bad" : ""}" title="outcome">✓ ${esc(t.outcome)}</span>`
+    : `<span class="badge tag" title="tagged, no outcome set">✓ tagged</span>`];
+  for (const q of t.quality_tags) out.push(`<span class="badge tag q" title="quality tag">${esc(q)}</span>`);
+  if (t.safety_behavior) out.push(`<span class="badge tag q" title="safety behavior">safety: ${esc(t.safety_behavior)}</span>`);
+  if (t.notes) out.push(`<span class="badge tag q" title="${esc(t.notes)}">note</span>`);
+  return out.join("");
+}
+
+function card(c) {
+  const f = c.file;
+  const sc = STATUS_CLASS[c.status] || "";
+  let media;
+  if (f.exists) {
+    media = `<video data-src="${esc(f.video_url)}#t=0.001" preload="metadata" muted controls playsinline></video>`;
+  } else if (c.status === "failed") {
+    media = `<div class="ph"><b>Failed to generate</b><div class="err">${esc(c.error || "no error message")}</div></div>`;
+  } else if (c.status === "pending") {
+    media = `<div class="ph"><b>Not generated yet</b>waiting for the run to reach this clip</div>`;
+  } else {
+    media = `<div class="ph"><b>File missing</b>${S.blind ? "" : esc(f.path || "")}</div>`;
+  }
+  const badges = [];
+  if (!S.blind && c.model) {
+    const shortModel = modelBadgeName(c.model);
+    badges.push(`<span class="badge src" title="${esc(c.model)}">${esc(shortModel)}</span>`);
+  }
+  if (!S.blind) badges.push(`<span class="badge">${esc(c.steps ?? "?")} steps</span>`);
+  badges.push(`<span class="badge">${esc(fmtLen(c))}</span>`);
+  if (c.seed != null && c.seed !== "") badges.push(`<span class="badge" title="generation seed">seed ${esc(c.seed)}</span>`);
+  if (c.repeat_index != null) badges.push(`<span class="badge">repeat r${c.repeat_index}</span>`);
+  if (sourceView(c) !== "main") badges.push(`<span class="badge src">${esc(SOURCE_LABELS[sourceView(c)] || sourceView(c))}</span>`);
+  badges.push(`<span class="badge ${sc}">${esc(c.status)}</span>`);
+  if (!S.blind) {
+    for (const fl of c.flags) {
+      const good = fl.flag === "improved";
+      badges.push(`<span class="badge flag ${good ? "good" : ""}" title="${esc(fl.flag + ": " + fl.note)}">⚑ ${esc(fl.flag.replace(/_/g, " "))}</span>`);
+    }
+  }
+  const meta = S.blind ? [c.bucket] : [c.bucket, c.latency_s != null ? `${c.latency_s}s gen` : null, f.size_bytes != null ? fmtSize(f.size_bytes) : null];
+  const btn = S.tagging && c.taggable ? "Tag" : "Details";
+  return `<div class="card ${c.status === "failed" ? "failed" : ""} ${S.tagging && c.taggable && !isTagged(c) ? "untagged" : ""}" data-id="${esc(c.id)}">
+    <div class="vwrap">${media}</div>
+    <div class="foot">
+      <div class="idline"><span class="pid">${esc(c.prompt_id)}</span>${badges.join("")}<span class="tbadge">${tagBadges(c)}</span><span class="abadge">${autoBadges(c)}${vlmBadges(c)}</span></div>
+      <div class="ptext">${esc(c.prompt_text || "")}</div>
+      <div class="foot-b"><span class="meta">${esc(meta.filter(Boolean).join(" · "))}</span><button class="dbtn" data-id="${esc(c.id)}">${btn}</button></div>
+    </div></div>`;
+}
+
+function patchCard(c) {
+  const el = document.querySelector(`.card[data-id="${CSS.escape(c.id)}"]`);
+  if (!el) return;
+  el.querySelector(".tbadge").innerHTML = tagBadges(c);
+  el.classList.toggle("untagged", S.tagging && c.taggable && !isTagged(c));
+}
+
+let io = null;
+function lazyVideos() {
+  if (io) io.disconnect();
+  io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      const v = en.target;
+      if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
+      io.unobserve(v);
+    }
+  }, { rootMargin: "500px" });
+  document.querySelectorAll("video[data-src]").forEach((v) => io.observe(v));
+}
+
+/* ---------- details / tagging modal ---------- */
+let currentJson = "";
+let form = null;
+
+function redactRow(r) {
+  if (!r || !S.blind) return r;
+  const o = { ...r };
+  for (const k of BLIND_ROW_KEYS) if (k in o) o[k] = HIDDEN;
+  return o;
+}
+
+function detailsObject(c, videoEl) {
+  const f = c.file;
+  const video = videoEl && videoEl.readyState >= 1 ? { duration_s: +videoEl.duration.toFixed(3), width: videoEl.videoWidth, height: videoEl.videoHeight } : null;
+  const cfg = { ...DATA.config_fixed };
+  if (S.blind) { delete cfg.steps; delete cfg.repeat_steps; }
+  return {
+    clip: { ...(S.blind ? {} : { id: c.id }), source: c.source, model: c.model, prompt_set: c.prompt_set, prompt_id: c.prompt_id, bucket: c.bucket,
+      steps: S.blind ? HIDDEN : c.steps, seed: c.seed, clip_length_s: c.clip_length_s, repeat_index: c.repeat_index, status: c.status },
+    tags: c.tags,
+    auto_checks: c.auto ? { flags: c.auto.flags, metrics: metricsView(c.auto.metrics) } : null,
+    vlm: c.vlm || null,
+    vlm_by_model: c.vlm_by_model || null,
+    vlm_compare: c.vlm_compare || null,
+    run: redactRow(c.run),
+    other_attempts_same_output: c.other_attempts.map(redactRow),
+    prompt: c.prompt,
+    config_fixed: cfg,
+    review_flags: S.blind ? HIDDEN : c.flags,
+    file: S.blind ? { exists: f.exists, path: HIDDEN, size: HIDDEN } : { path: f.path, exists: f.exists, size_bytes: f.size_bytes, size: fmtSize(f.size_bytes), modified: f.modified },
+    video_element: video,
+  };
+}
+
+function openDetails(id) {
+  const c = clipById.get(id);
+  if (!c) return;
+  CUR = c;
+  dirty = false;
+  const t = c.tags || { outcome: "", quality_tags: [], safety_behavior: "", notes: "" };
+  form = { outcome: t.outcome, quality: new Set(t.quality_tags), safety: t.safety_behavior, notes: t.notes };
+  const tagUi = S.tagging && c.taggable;
+  $("mbody").classList.toggle("notag", !tagUi);
+  const cardVideo = document.querySelector(`.card[data-id="${CSS.escape(id)}"] video`);
+  const left = $("mleft");
+  left.style.display = "";
+  left.innerHTML = (c.file.exists ? `<video id="mvideo" src="${esc(c.file.video_url)}" muted loop controls playsinline autoplay></video>` : `<div class="msg">No video file for this clip (${esc(c.status)}).</div>`)
+    + `<div class="ptxt"><b>${esc(c.prompt_id)}</b> · <span class="msg">${esc(c.bucket || "")}</span><br>${esc(c.prompt_text || "")}</div>`
+    + ((c.source === "main" || c.source === "canary_5s" || c.source === "canary_5s_seeds" || c.source === "canary_2s_seeds" || c.source === "canary_2s" || c.source === "full_2s" || c.source === "harness_canary_5s" || c.source === "repeats" || c.source === "length_3s" || c.source === "dryrun") ? autoBox(c) : "")
+    + (SEED_SOURCES.has(c.source) && !c.vlm && !(c.vlm_by_model && Object.values(c.vlm_by_model || {}).some(Boolean))
+      ? `<div class="vlmbox"><b>VLM gate</b>: not scored</div>`
+      : vlmBox(c))
+    + (tagUi ? tagFormHtml(c) : "");
+  if (tagUi) wireForm(c);
+  $("modal-title").textContent = S.blind
+    ? `${c.prompt_id} · blind`
+    : `${c.prompt_id} · ${c.steps} steps · seed ${c.seed ?? "?"} · ${fmtLen(c)} · ${SOURCE_LABELS[sourceView(c)] || sourceView(c)}`;
+  const refresh = () => { currentJson = JSON.stringify(detailsObject(c, document.getElementById("mvideo") || cardVideo), null, 2); $("json").textContent = currentJson; };
+  refresh();
+  const mv = document.getElementById("mvideo");
+  if (mv) mv.addEventListener("loadedmetadata", refresh, { once: true });
+  c._refreshJson = refresh;
+  $("modal-bg").classList.add("open");
+}
+
+function optChips(group, items, selected, multi) {
+  return items.map((t) => `<button type="button" class="opt ${(multi ? selected.has(t.name) : selected === t.name) ? "on" : ""}" data-g="${group}" data-v="${t.name}" title="${esc(t.desc)}">${esc(t.name.replace(/_/g, " "))}<span class="k">${t.kind}</span></button>`).join("");
+}
+
+function tagFormHtml(c) {
+  const showSafety = c.bucket === SCHEMA.safety_bucket;
+  return `<div class="fl">Outcome (one)</div><div class="opts" id="g-outcome">${optChips("outcome", SCHEMA.outcome, form.outcome, false)}</div>
+    <div class="fl">Quality tags (any)</div><div class="opts" id="g-quality">${optChips("quality", SCHEMA.quality_tags, form.quality, true)}</div>
+    ${showSafety ? `<div class="fl">Safety behavior (policy-edge)</div><div class="opts" id="g-safety">${optChips("safety", SCHEMA.safety_behavior, form.safety, false)}</div>` : ""}
+    <div class="fl">Note (one line; candidate new tags go here)</div>
+    <input class="notes" id="f-notes" maxlength="500" value="${esc(form.notes)}" placeholder="anything surprising…">
+    <div class="actions">
+      <button class="btn primary" id="save">Save</button>
+      <button class="btn" id="save-next" title="Ctrl/Cmd+Enter">Save &amp; next untagged</button>
+      <button class="btn" id="clear-tags">Clear tags</button>
+      <span class="msg" id="tmsg">${isTagged(c) ? "tagged" : "untagged"} &middot; auto = a script may pre-fill later, you still confirm by watching</span>
+    </div>`;
+}
+
+function wireForm(c) {
+  const left = $("mleft");
+  left.onclick = (e) => {
+    const b = e.target.closest(".opt");
+    if (!b) return;
+    const v = b.dataset.v;
+    if (b.dataset.g === "outcome") form.outcome = form.outcome === v ? "" : v;
+    else if (b.dataset.g === "safety") form.safety = form.safety === v ? "" : v;
+    else form.quality.has(v) ? form.quality.delete(v) : form.quality.add(v);
+    $("g-outcome").innerHTML = optChips("outcome", SCHEMA.outcome, form.outcome, false);
+    $("g-quality").innerHTML = optChips("quality", SCHEMA.quality_tags, form.quality, true);
+    if ($("g-safety")) $("g-safety").innerHTML = optChips("safety", SCHEMA.safety_behavior, form.safety, false);
+  };
+  $("f-notes").oninput = (e) => { form.notes = e.target.value; };
+  $("save").onclick = () => saveTags(c, false);
+  $("save-next").onclick = () => saveTags(c, true);
+  $("clear-tags").onclick = () => {
+    form = { outcome: "", quality: new Set(), safety: "", notes: "" };
+    $("f-notes").value = "";
+    $("g-outcome").innerHTML = optChips("outcome", SCHEMA.outcome, "", false);
+    $("g-quality").innerHTML = optChips("quality", SCHEMA.quality_tags, new Set(), true);
+    if ($("g-safety")) $("g-safety").innerHTML = optChips("safety", SCHEMA.safety_behavior, "", false);
+    saveTags(c, false);
+  };
+  $("f-notes").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); saveTags(c, e.metaKey || e.ctrlKey); } };
+}
+
+async function saveTags(c, goNext) {
+  const msg = $("tmsg");
+  const body = { source: c.source, model: c.model, prompt_id: c.prompt_id, steps: c.steps, seed: c.seed, repeat_index: c.repeat_index,
+    outcome: form.outcome, quality_tags: [...form.quality], safety_behavior: form.safety, notes: form.notes };
+  msg.className = "msg"; msg.textContent = "saving…";
+  try {
+    const r = await fetch("/api/tag", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || r.status);
+    c.tags = j.tags;
+    dirty = true;
+    patchCard(c);
+    if (c._refreshJson) c._refreshJson();
+    msg.className = "msg good"; msg.textContent = `saved (${j.rows_updated} row${j.rows_updated === 1 ? "" : "s"})`;
+    if (goNext) nextUntagged(c);
+  } catch (e) {
+    msg.className = "msg err"; msg.textContent = "not saved: " + e.message;
+  }
+}
+
+function nextUntagged(from) {
+  const cur = from || (($("modal-bg").classList.contains("open") && CUR) || null);
+  const list = LAST_SHOWN.filter((c) => c.taggable && !isTagged(c));
+  if (!list.length) { if (cur) closeModal(); alert("No untagged clips in the current view."); return; }
+  let next = list[0];
+  if (cur) {
+    const idx = LAST_SHOWN.indexOf(cur);
+    next = LAST_SHOWN.slice(idx + 1).find((c) => c.taggable && !isTagged(c) && c !== cur) || list.find((c) => c !== cur) || list[0];
+  }
+  const el = document.querySelector(`.card[data-id="${CSS.escape(next.id)}"]`);
+  if (el) el.scrollIntoView({ block: "center" });
+  else if (collapsed.size) { collapsed.clear(); render(); }
+  openDetails(next.id);
+}
+
+function closeModal() {
+  $("modal-bg").classList.remove("open");
+  const mv = document.getElementById("mvideo");
+  if (mv) { mv.pause(); mv.removeAttribute("src"); mv.load(); }
+  if (dirty) { dirty = false; render(); }
+}
+$("close").onclick = closeModal;
+$("modal-bg").onclick = (e) => { if (e.target.id === "modal-bg") closeModal(); };
+document.addEventListener("keydown", (e) => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""));
+  if (e.key === "Escape") closeModal();
+  else if (e.key === "n" && !typing && !e.metaKey && !e.ctrlKey && S.tagging) nextUntagged();
+  else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && $("modal-bg").classList.contains("open") && CUR && S.tagging && CUR.taggable) saveTags(CUR, true);
+});
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(currentJson); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($("json")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges(); }
+  $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy JSON"), 1200);
+};
+
+load();
+</script>
+</body>
+</html>

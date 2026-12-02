@@ -1,0 +1,50 @@
+{
+  "name": "main",
+  "description": "Main 2s sweep: 11 main prompts (prompt_10-20) x model steps x seed 42 + 3x repeats at 8 steps",
+  "default_model": "wan2.2-ti2v-5b-q8",
+  "prompt_set": "main",
+  "prompt_ids": null,
+  "seconds": [2],
+  "frames": 49,
+  "steps": null,
+  "seeds": [42],
+  "resolution": "640x384",
+  "repeats": 1,
+  "output_template": "outputs/{model}/main/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+  "csv": "results/{model}/main/runs.csv",
+  "log": "results/{model}/main/run.log",
+  "pidfile": "results/{model}/main/run.pid",
+  "timeout_s": 900,
+  "timeout_s_by_steps": {"50": 2400},
+  "max_retries": 1,
+  "first_clip_max_s": null,
+  "min_free_gib": 5.0,
+  "min_free_pct": null,
+  "max_swap_mib": null,
+  "swap_limit_mib": 40960.0,
+  "allow_exceed_workload": false,
+  "caffeinate": true,
+  "detached": false,
+  "repeats_config": {
+    "prompt_ids": ["prompt_10", "prompt_13", "prompt_19"],
+    "count": 3,
+    "steps": 8,
+    "output_template": "outputs/{model}/main/{steps}/repeats/{prompt_id}_r{repeat}.mp4",
+    "csv": "results/{model}/main/repeat_runs.csv"
+  },
+  "model_overrides": {
+    "wan2.2-ti2v-5b-q8": {
+      "output_template": "outputs/{model}/{steps}/{prompt_id}.mp4",
+      "csv": "results/runs.csv",
+      "log": "results/main-full.log",
+      "pidfile": "results/main-full.pid",
+      "repeats_config": {
+        "prompt_ids": ["prompt_10", "prompt_13", "prompt_19"],
+        "count": 3,
+        "steps": 8,
+        "output_template": "outputs/{model}/{steps}/repeats/{prompt_id}_r{repeat}.mp4",
+        "csv": "results/repeat_runs.csv"
+      }
+    }
+  }
+}

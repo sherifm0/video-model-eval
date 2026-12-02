@@ -1,0 +1,102 @@
+{
+  "id": "wan2.2-ti2v-5b-q8",
+  "alias": "wan2.2-ti2v-5b-q8",
+  "family": "wan",
+  "display_name": "Wan 2.2 TI2V 5B q8",
+  "viewer": {
+    "order": 0,
+    "label": "Wan 2.2 TI2V-5B q8",
+    "short_name": "Wan",
+    "badge_name": "wan2.2",
+    "color": "#2563eb",
+    "compare_default_steps": 20
+  },
+  "serve": {
+    "restart_per_setting": true,
+    "setting_env_key": "RAPID_MLX_WAN_STEPS",
+    "env": {
+      "RAPID_MLX_WAN_SCHEDULER": "unipc",
+      "RAPID_MLX_WAN_TILING": "auto"
+    },
+    "boot_timeout_s": 600
+  },
+  "generation": {
+    "default_size": "640x384",
+    "size_multiple_of": 64,
+    "fps": 24,
+    "fps_fixed": true,
+    "frames": {"offset": 1, "step": 4, "min": 17, "max": 161},
+    "seconds": {"min": 1, "max": 5, "default": 2},
+    "guidance_scale": 4.5,
+    "audio": false,
+    "steps": {
+      "mode": "env",
+      "values": [8, 20, 50],
+      "env_key": "RAPID_MLX_WAN_STEPS",
+      "form_field": null,
+      "notes": "Wan sample steps are NOT a /v1/videos form field; Rapid-MLX reads RAPID_MLX_WAN_STEPS at engine init."
+    },
+    "workload": {
+      "metric": "pixel_frames",
+      "maximum": 38010816,
+      "dimension_rounding": "ceil_to_64"
+    }
+  },
+  "canary_2s": {
+    "seconds": 2,
+    "frames": 49,
+    "size": "640x384",
+    "seed": 42,
+    "steps": [8, 20, 50],
+    "prompt_set": "basic",
+    "timeout_s_by_steps": {"8": 1800, "20": 1800, "50": 1800}
+  },
+  "full_2s": {
+    "seconds": 2,
+    "frames": 49,
+    "size": "640x384",
+    "seed": 42,
+    "steps": [8, 20, 50],
+    "prompt_set": "all",
+    "reuse_suite": "canary_2s",
+    "max_retries": 1,
+    "timeout_s_by_steps": {"8": 1800, "20": 1800, "50": 1800}
+  },
+  "canary_5s": {
+    "seconds": 5,
+    "frames": 121,
+    "size": "640x384",
+    "seeds": [42, 2026, 99999],
+    "seed": 42,
+    "steps": [8, 20, 50],
+    "prompt_set": "basic",
+    "max_retries": 1,
+    "timeout_s_by_steps": {"8": 3600, "20": 3600, "50": 4800}
+  },
+  "paths": {
+    "outputs_root": "outputs/{id}",
+    "results_root": "results/{id}",
+    "legacy": {
+      "runs_csv": "results/runs.csv",
+      "canary_5s_runs_csv": "results/canary_5s_runs.csv",
+      "canary_2s_seeds_csv": "results/canary_seeds/2s/runs.csv",
+      "canary_5s_seeds_csv": "results/canary_seeds/runs.csv",
+      "metrics_seeds": "results/canary_seeds/metrics_seeds.csv",
+      "vlm_results_3b": "results/canary_seeds/vlm_results_3b.csv",
+      "vlm_results_7b": "results/canary_seeds/vlm_results_7b.csv",
+      "metrics": "results/metrics.csv",
+      "metrics_5s": "results/metrics_5s.csv",
+      "motion_suite_sources": [
+        {"key": "runs_csv", "suite_source": "wan_main"},
+        {"key": "canary_5s_runs_csv", "suite_source": "wan_canary_5s"},
+        {"key": "canary_5s_seeds_csv", "suite_source": "wan_canary_5s_seeds"},
+        {"key": "canary_2s_seeds_csv", "suite_source": "wan_canary_2s_seeds"}
+      ]
+    }
+  },
+  "output_naming": {
+    "canary_2s": "{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+    "full_2s": "full_2s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+    "canary_5s": "canary_5s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4"
+  }
+}

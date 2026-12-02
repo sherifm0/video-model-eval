@@ -1,0 +1,124 @@
+{
+  "id": "ltx-2.3-mlx-q8",
+  "alias": "ltx-2.3-mlx-q8",
+  "family": "ltx-2.3",
+  "display_name": "LTX-2.3 q8",
+  "viewer": {
+    "order": 2,
+    "label": "LTX-2.3 q8",
+    "short_name": "LTX-2.3",
+    "badge_name": "ltx-2.3",
+    "color": "#d97706",
+    "compare_default_steps": 8
+  },
+  "backend": "cli",
+  "cli": {
+    "bin": "ltx-2-mlx",
+    "bin_env": "LTX_2_MLX_BIN",
+    "bin_candidates": [
+      ".venv/bin/ltx-2-mlx",
+      "../ltx-2-mlx/.venv/bin/ltx-2-mlx"
+    ],
+    "model": "dgrauet/ltx-2.3-mlx-q8",
+    "argv_template": [
+      "generate",
+      "--distilled",
+      "--low-ram",
+      "--model", "{model}",
+      "--prompt", "{prompt}",
+      "--height", "{height}",
+      "--width", "{width}",
+      "--frames", "{frames}",
+      "--frame-rate", "{fps}",
+      "--seed", "{seed}",
+      "--output", "{output}"
+    ],
+    "notes": "Separate dgrauet/ltx-2-mlx env; no Rapid-MLX serve. Distilled: stage1=8 + stage2=3, no CFG."
+  },
+  "serve": {
+    "restart_per_setting": false,
+    "setting_env_key": null,
+    "env": {},
+    "boot_timeout_s": 0
+  },
+  "generation": {
+    "default_size": "640x384",
+    "size_multiple_of": 32,
+    "fps": 24,
+    "fps_fixed": true,
+    "frames": {"offset": 1, "step": 8, "min": 9, "max": 1201},
+    "seconds": {"min": 1, "max": 20, "default": 4},
+    "guidance_scale": null,
+    "audio": true,
+    "steps": {
+      "mode": "fixed_distilled",
+      "values": [8],
+      "env_key": null,
+      "form_field": null,
+      "notes": "ltx-2-mlx --distilled: stage1=8 + stage2=3, no CFG (CLI backend)."
+    },
+    "workload": {
+      "metric": "pixel_frames",
+      "maximum": 38010816,
+      "dimension_rounding": "ceil_to_32"
+    }
+  },
+  "canary_2s": {
+    "seconds": 2,
+    "frames": 49,
+    "size": "640x384",
+    "seed": 42,
+    "steps": [8],
+    "prompt_set": "basic",
+    "timeout_s_by_steps": {"8": 1800},
+    "size_note": "640x384×49 under workload max; frames required on 2.3 packs."
+  },
+  "full_2s": {
+    "seconds": 2,
+    "frames": 49,
+    "size": "640x384",
+    "seed": 42,
+    "steps": [8],
+    "prompt_set": "all",
+    "reuse_suite": "canary_2s",
+    "max_retries": 1,
+    "timeout_s_by_steps": {"8": 1800},
+    "size_note": "Same distilled settings as canary_2s; all 20 prompts when approved."
+  },
+  "canary_5s": {
+    "seconds": 5,
+    "frames": 121,
+    "size": "640x384",
+    "seeds": [42, 2026, 99999],
+    "seed": 42,
+    "steps": [8],
+    "prompt_set": "basic",
+    "max_retries": 1,
+    "timeout_s_by_steps": {"8": 2400},
+    "size_note": "Parity with LTX-2.5 canary_5s: 9 prompts × 3 seeds = 27 clips; 640×384×121 under workload max."
+  },
+  "full_5s": {
+    "seconds": 5,
+    "frames": 121,
+    "size": "640x384",
+    "seed": 42,
+    "seeds": [42],
+    "steps": [8],
+    "prompt_set": "all",
+    "reuse_suite": "canary_5s",
+    "max_retries": 1,
+    "timeout_s_by_steps": {"8": 2400},
+    "size_note": "Same distilled 5s settings as canary_5s; all 20 prompts seed 42. Reuse canary_5s seed-42 clips for prompt_01–09 (parity with LTX-2.5 full_5s)."
+  },
+  "paths": {
+    "outputs_root": "outputs/{id}",
+    "results_root": "results/{id}",
+    "legacy": null
+  },
+  "output_naming": {
+    "canary_2s": "canary_2s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+    "full_2s": "full_2s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+    "canary_5s": "canary_5s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4",
+    "full_5s": "full_5s/{steps}_{seconds}s_seed{seed}/{prompt_id}.mp4"
+  }
+}

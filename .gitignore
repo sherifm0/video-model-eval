@@ -1,0 +1,75 @@
+# Python / virtualenv / OS
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Archives & local cleanup snapshots (kept on disk, not published)
+archive/
+.cleanup-backups-*/
+
+# Machine-specific local preflight logs (kept on disk, not published)
+setup/preflight-logs/
+
+# Runtime logs, pidfiles, locks, caches, editor backups, ad-hoc scripts in results/
+*.log
+*.pid
+*.bak-*
+.sampling
+gen-*.epoch
+results/.csv.lock
+results/.score_cache/
+results/scratch/
+results/archive/
+results/backups/
+results/ltx_pull/
+results/**/*.sh
+results/ltx-*-pull*.json
+
+# Early Nov-20 root Wan smoke-test artifacts
+/wan22-ti2v-5b-q8-test.mp4
+/capabilities.json
+/video-create.json
+/video-status*.json
+/mem-sample*.csv
+
+# Model weights / caches (never commit weights)
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.ckpt
+
+# Extracted VLM frame caches (redundant with outputs/ltx-*/*.mp4; not used by viewer)
+results/**/vlm_frames*/
+
+# Wan 2.2 outputs & Wan-only results (LTX-only publish; files remain untouched locally)
+outputs/wan2.2-ti2v-5b-q8/
+results/runs.csv
+results/canary_5s_runs.csv
+results/canary_seeds/
+results/repeat_runs.csv
+results/length_test*_runs.csv
+results/metrics.csv
+results/metrics_5s.csv
+results/metrics_other.csv
+results/vlm_results.csv
+results/vlm_results.md
+results/vlm_tagged_test*
+results/vlm_test_prompt13.*
+results/vlm_eval/
+results/vlm_options.md
+results/clip_audit_prompt13.md
+results/flicker_breakdown.md
+results/summary.md
+results/summary_main.md
+results/summary_steps50.md
+results/review_flags.csv
+results/analysis/seed_variance/*.csv
+results/analysis/seed_variance/report.md
+
+# Shared cross-model files containing Wan rows (ignored by default for strict LTX-only publish)
+results/motion_scores.csv
+results/analysis/motion_score.md
+results/analysis/ltx_vs_wan_canary_5s.*
+results/analysis/ltx_2.5_full_5s_vs_peers.md

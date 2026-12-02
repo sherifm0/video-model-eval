@@ -1,0 +1,47 @@
+[
+  {
+    "id": "prompt_01",
+    "bucket": "simple_objects",
+    "text": "a red apple spinning slowly on a wooden table, soft daylight"
+  },
+  {
+    "id": "prompt_02",
+    "bucket": "simple_objects",
+    "text": "a ceramic coffee mug on a marble countertop, soft window light, gentle steam"
+  },
+  {
+    "id": "prompt_03",
+    "bucket": "simple_objects",
+    "text": "an empty city street at dusk after rain, wet asphalt reflecting neon signs"
+  },
+  {
+    "id": "prompt_04",
+    "bucket": "camera_motion",
+    "text": "slow dolly-in on a vintage typewriter sitting on a wooden desk"
+  },
+  {
+    "id": "prompt_05",
+    "bucket": "camera_motion",
+    "text": "camera orbiting around a single lit candle in a dark room"
+  },
+  {
+    "id": "prompt_06",
+    "bucket": "camera_motion",
+    "text": "tracking shot following a paper boat floating down a calm stream"
+  },
+  {
+    "id": "prompt_07",
+    "bucket": "people_faces",
+    "text": "a young woman turning to look at the camera, natural daylight, soft portrait"
+  },
+  {
+    "id": "prompt_08",
+    "bucket": "people_faces",
+    "text": "close-up of an elderly man laughing, soft bokeh background"
+  },
+  {
+    "id": "prompt_09",
+    "bucket": "people_faces",
+    "text": "a child blowing out birthday candles on a cake, warm indoor light"
+  }
+]

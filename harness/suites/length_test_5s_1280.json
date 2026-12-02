@@ -1,0 +1,36 @@
+{
+  "name": "length_test_5s_1280",
+  "description": "5-second 1280x704 stress probe: prompt_01 x 20 steps x seed 42 at 1280x704 / 121f",
+  "default_model": "wan2.2-ti2v-5b-q8",
+  "prompt_set": "basic",
+  "prompt_ids": ["prompt_01"],
+  "seconds": [5],
+  "frames": 121,
+  "steps": [20],
+  "seeds": [42],
+  "resolution": "1280x704",
+  "repeats": 1,
+  "output_template": "outputs/{model}/length_test_5s_1280/{steps}_{seconds}s_{resolution}_seed{seed}/{prompt_id}.mp4",
+  "csv": "results/{model}/length_test_5s_1280/runs.csv",
+  "log": "results/{model}/length_test_5s_1280/run.log",
+  "pidfile": "results/{model}/length_test_5s_1280/run.pid",
+  "timeout_s": 10800,
+  "max_retries": 0,
+  "first_clip_max_s": null,
+  "min_free_gib": 5.0,
+  "min_free_pct": null,
+  "max_swap_mib": null,
+  "swap_limit_mib": 40960.0,
+  "allow_exceed_workload": true,
+  "include_wh_columns": true,
+  "caffeinate": true,
+  "detached": false,
+  "model_overrides": {
+    "wan2.2-ti2v-5b-q8": {
+      "output_template": "outputs/{model}/20_5s_1280x704/{prompt_id}.mp4",
+      "csv": "results/length_test_5s_1280_runs.csv",
+      "log": "results/length-test-5s-1280.log",
+      "pidfile": "results/length-test-5s-1280.pid"
+    }
+  }
+}
