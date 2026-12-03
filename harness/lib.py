@@ -121,14 +121,29 @@ def vlm_default_pair() -> tuple[str, str]:
     raise RuntimeError("vlm.default_pair not configured in harness/config.json")
 
 
+def config_vlm_registry() -> list[dict[str, Any]]:
+    """VLM registry derived from harness/config.json alone (aliases + scorers.vlm.models).
+
+    Used when results/vlm_eval/models.json is absent (it lives in a gitignored directory, so a
+    fresh clone does not have it). Order follows vlm.aliases.
+    """
+    cfg = load_eval_config()
+    scorer_models = [e for e in (((cfg.get("scorers") or {}).get("vlm") or {}).get("models") or {}).values() if isinstance(e, dict)]
+    out: list[dict[str, Any]] = []
+    for alias, mid in vlm_aliases().items():
+        entry = next((e for e in scorer_models if e.get("registry_id") == mid or e.get("alias") == alias), {})
+        out.append({"id": mid, "hf_id": entry.get("hf_id"), "notes": "from harness/config.json (no results/vlm_eval/models.json)"})
+    return out
+
+
 def load_vlm_registry() -> list[dict[str, Any]]:
     vc = vlm_config()
     rel = vc.get("registry_path") or "results/vlm_eval/models.json"
     path = ROOT / rel
     if not path.exists():
-        return []
+        return config_vlm_registry()
     raw = json.loads(path.read_text())
-    return list(raw.get("models") or [])
+    return list(raw.get("models") or []) or config_vlm_registry()
 
 
 def default_vlm_hf_id() -> str:

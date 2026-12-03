@@ -375,18 +375,22 @@ def _vlm_short_label(model_id: str) -> str:
 
 
 def load_vlm_registry() -> list[dict]:
-    """Read configured VLM registry (results/vlm_eval/models.json); empty list if missing."""
+    """VLM registry from results/vlm_eval/models.json; falls back to harness/config.json.
+
+    results/vlm_eval/ is gitignored, so a fresh clone has no models.json. The config fallback
+    keeps the tracked per-suite vlm_results_{3b,7b}.csv files readable.
+    """
     rel = hl.vlm_config().get("registry_path") or "results/vlm_eval/models.json"
     path = ROOT / rel
-    if not path.exists():
-        return []
-    try:
-        data = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError):
-        return []
-    models = data.get("models") if isinstance(data, dict) else None
-    if not isinstance(models, list):
-        return []
+    models = None
+    if path.exists():
+        try:
+            data = json.loads(path.read_text())
+            models = data.get("models") if isinstance(data, dict) else None
+        except (OSError, json.JSONDecodeError):
+            models = None
+    if not isinstance(models, list) or not models:
+        models = hl.config_vlm_registry()
     out = []
     for m in models:
         if not isinstance(m, dict) or not m.get("id"):
