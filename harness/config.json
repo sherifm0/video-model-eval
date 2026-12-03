@@ -1,11 +1,29 @@
 {
   "version": 1,
-  "default_model": "wan2.2-ti2v-5b-q8",
+  "default_model": "ltx-2.5-mlx-q8",
   "default_harness_model": "ltx-2.5-mlx-q8",
   "compare_default_pair": [
     "ltx-2.5-mlx-q8",
-    "wan2.2-ti2v-5b-q8"
+    "ltx-2.3-mlx-q8"
   ],
+  "runtime": {
+    "base_url": "http://127.0.0.1:8001",
+    "manage_server": true,
+    "serve_port": 8001,
+    "poll_interval_s": 2.0,
+    "retry_wait_s": 15.0,
+    "server_boot_timeout_s": 600,
+    "initial_clip_timeout_s": 900,
+    "initial_clip_timeout_by_steps": {
+      "50": 2400
+    },
+    "timeout_multiplier": 3.0,
+    "default_set": "basic",
+    "prompt_sets": {
+      "basic": "basicPrompts.json",
+      "main": "prompts.json"
+    }
+  },
   "clip": {
     "arch": "ViT-B-32-quickgelu",
     "pretrained": "openai",
@@ -78,11 +96,13 @@
       "models": {
         "vlm3b": {
           "alias": "3b",
-          "registry_id": "qwen25-vl-3b-4bit"
+          "registry_id": "qwen25-vl-3b-4bit",
+          "hf_id": "mlx-community/Qwen2.5-VL-3B-Instruct-4bit"
         },
         "vlm7b": {
           "alias": "7b",
-          "registry_id": "qwen25-vl-7b-4bit"
+          "registry_id": "qwen25-vl-7b-4bit",
+          "hf_id": "mlx-community/Qwen2.5-VL-7B-Instruct-4bit"
         }
       }
     },

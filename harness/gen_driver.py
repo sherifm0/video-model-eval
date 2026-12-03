@@ -73,9 +73,16 @@ def parse_str_list(raw: Any) -> list[str]:
     return [p.strip() for p in str(raw).split(",") if p.strip()]
 
 
+def _runtime_cfg() -> dict[str, Any]:
+    rt = dict((hl.load_eval_config().get("runtime") or {}))
+    if not rt and (ROOT / "config.json").is_file():
+        rt = csv_utils.load_json(ROOT / "config.json")
+    return rt
+
+
 def load_prompts(prompt_set: str, prompt_ids: list[str] | None = None) -> list[dict[str, Any]]:
-    cfg = csv_utils.load_json(ROOT / "config.json")
-    sets = cfg.get("prompt_sets") or {}
+    cfg = _runtime_cfg()
+    sets = cfg.get("prompt_sets") or {"basic": "basicPrompts.json", "main": "prompts.json"}
 
     def _read(label: str) -> list[dict[str, Any]]:
         path = ROOT / sets[label]
@@ -419,7 +426,7 @@ def resolve_plan(
 
     suite = _merged_suite_dict(suite_raw, mid)
     gen_cfg = adapter.get("generation") or {}
-    root_cfg = csv_utils.load_json(ROOT / "config.json")
+    root_cfg = _runtime_cfg()
 
     prompt_set = str(ov.get("prompt_set") or suite.get("prompt_set") or "basic")
     prompt_ids_override = parse_str_list(ov.get("prompt_ids"))

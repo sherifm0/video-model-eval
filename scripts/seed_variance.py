@@ -659,29 +659,31 @@ def steps_vs_seed(rows: list[dict], metric: str, length: str) -> dict:
 def main(argv: list[str] | None = None) -> None:
     global OUT
     ap = argparse.ArgumentParser(description=__doc__)
+    default_model = hl.default_harness_model_id()
     ap.add_argument(
         "--model",
-        default=None,
-        help="harness model id from harness/models/*.json; omit for default legacy seed_variance",
+        default=default_model,
+        help=f"harness model id from harness/models/*.json (default: {default_model}; pass 'legacy' for historical Wan layout)",
     )
     ap.add_argument(
         "--out-dir",
         default=None,
-        help="override output directory (default: results/analysis/seed_variance[/<model>])",
+        help="override output directory (default: results/analysis/seed_variance/<model>)",
     )
     args = ap.parse_args(argv)
+    use_legacy = (args.model or "").strip().lower() in {"", "legacy"}
     if args.out_dir:
         OUT = Path(args.out_dir)
     else:
-        OUT = OUT_DEFAULT / args.model if args.model else OUT_DEFAULT
+        OUT = OUT_DEFAULT if use_legacy else (OUT_DEFAULT / args.model)
     OUT.mkdir(parents=True, exist_ok=True)
     qids_by_prompt = load_question_ids()
     all_qids = sorted({qid for ids in qids_by_prompt.values() for qid in ids})
 
-    if args.model:
-        rows = load_observations_model(qids_by_prompt, args.model)
-    else:
+    if use_legacy:
         rows = load_observations(qids_by_prompt)
+    else:
+        rows = load_observations_model(qids_by_prompt, args.model)
 
     # Complete cells
     by_cell: dict[tuple, list[dict]] = defaultdict(list)

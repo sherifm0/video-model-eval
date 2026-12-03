@@ -133,11 +133,21 @@ def load_vlm_registry() -> list[dict[str, Any]]:
 
 def default_vlm_hf_id() -> str:
     """Return the HuggingFace model id of the default VLM gate model."""
+    cfg = load_eval_config()
     vc = vlm_config()
     default_alias = str(vc.get("default_alias") or "3b")
     target_id = vlm_aliases().get(default_alias, default_alias)
+    scorer_models = ((cfg.get("scorers") or {}).get("vlm") or {}).get("models") or {}
+    for entry in scorer_models.values():
+        if not isinstance(entry, dict) or not entry.get("hf_id"):
+            continue
+        if entry.get("registry_id") == target_id or entry.get("alias") == default_alias:
+            return str(entry["hf_id"])
     for entry in load_vlm_registry():
         if entry.get("id") == target_id and entry.get("hf_id"):
+            return str(entry["hf_id"])
+    for entry in scorer_models.values():
+        if isinstance(entry, dict) and entry.get("hf_id"):
             return str(entry["hf_id"])
     reg = load_vlm_registry()
     if reg and reg[0].get("hf_id"):

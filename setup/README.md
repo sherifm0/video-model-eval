@@ -4,10 +4,9 @@ Everything for getting models onto this Mac and Rapid-MLX ready. Nothing here ge
 
 | Path | What it is |
 |------|------------|
-| `ltx_pull_forced.sh` | Download-only helper: `rapid-mlx pull ltx-2.5-mlx-q8 --force-disk-check` under `caffeinate`, with a 3 GiB free-space guard that stops the pull. Run from anywhere: `bash setup/ltx_pull_forced.sh`. Expects `results/ltx_pull/start_meta.json` (written before launch) and logs to `results/ltx_pull/`. Used once on 2026-11-29. |
 | `preflight-logs/` | Early (2026-11-20) Rapid-MLX probe outputs: `doctor.txt`, `*-check.{txt,json}` (pull `--check` verdicts), `wan-pull-attempt.txt`, `wan-pull.log`. Historical local evidence only (gitignored). |
 
-Other setup logs stay under `results/` (`ltx-*-pull*.log`, `ltx_pull/`, `ltx-2-mlx-uv-sync.log`) and are gitignored.
+The one-off low-disk download wrapper (`ltx_pull_forced.sh`, used once on 2026-11-29) has been moved to `archive/setup/`. Other setup logs stay under `results/` (`ltx-*-pull*.log`, `ltx_pull/`, `ltx-2-mlx-uv-sync.log`) and are gitignored.
 
 Normal pull for any harness model: `.venv/bin/rapid-mlx pull <alias>` (see the top-level `README.md`, "Add a new model").
 

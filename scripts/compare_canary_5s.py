@@ -216,12 +216,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stem", default="", help="Output filename stem (without extension)")
     args = ap.parse_args(argv)
 
-    is_default_pair = (args.model_a == default_a and args.model_b == default_b and args.steps == DEFAULT_STEPS)
-    col_a = "ltx" if is_default_pair else args.model_a
-    col_b = "wan" if is_default_pair else args.model_b
-    label_a = "LTX" if is_default_pair else hl.model_viewer_meta(hl.load_model(args.model_a))["short_name"]
-    label_b = "Wan" if is_default_pair else hl.model_viewer_meta(hl.load_model(args.model_b))["short_name"]
-    stem = args.stem or ("ltx_vs_wan_canary_5s" if is_default_pair else f"{args.model_a}_vs_{args.model_b}_canary_5s")
+    is_ltx_wan_pair = (
+        args.model_a == "ltx-2.5-mlx-q8"
+        and args.model_b == "wan2.2-ti2v-5b-q8"
+        and args.steps == DEFAULT_STEPS
+    )
+    if is_ltx_wan_pair:
+        col_a, col_b = "ltx", "wan"
+        label_a, label_b = "LTX", "Wan"
+        default_stem = "ltx_vs_wan_canary_5s"
+    else:
+        col_a, col_b = args.model_a, args.model_b
+        label_a = hl.model_viewer_meta(hl.load_model(args.model_a))["short_name"]
+        label_b = hl.model_viewer_meta(hl.load_model(args.model_b))["short_name"]
+        default_stem = f"{args.model_a}_vs_{args.model_b}_canary_5s"
+    stem = args.stem or default_stem
 
     data_a = load_model_canary_5s(args.model_a, args.steps)
     data_b = load_model_canary_5s(args.model_b, args.steps)
@@ -292,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     md.append(f"# AUTOMATIC METRICS — {label_a} vs {label_b} Canary 5s")
     md.append("")
     md.append(f"**Not human judgment.** Matched cells: 9 prompts × seeds {{42, 2026, 99999}} × steps={args.steps}.")
-    md.append(f"{label_a} distilled single setting (n={len(data_a)} scored); {label_b} also has 20/50 (excluded here).")
+    md.append(f"{label_a} (n={len(data_a)} scored) vs {label_b} (n={len(data_b)} scored).")
     md.append(f"Overlap rows used: **{len(rows)}**.")
     md.append("")
     md.append(f"| metric | {label_a} | {label_b} |")
