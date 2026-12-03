@@ -124,6 +124,19 @@
   .card.failed { box-shadow: 0 0 0 2px var(--bad-line); }
   .vwrap { background: #000; aspect-ratio: 640 / 384; position: relative; display: flex; align-items: center; justify-content: center; }
   .vwrap video { width: 100%; height: 100%; display: block; background: #000; }
+  .pbtn { all: unset; position: absolute; inset: 0; cursor: pointer; display: block;
+    background: linear-gradient(110deg, #0b1220 30%, #18233a 50%, #0b1220 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+  .pbtn img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .15s; }
+  .pbtn:focus-visible { outline: 2px solid #67e8f9; outline-offset: -2px; }
+  .vwrap.loaded .pbtn { animation: none; background: #000; }
+  .vwrap.loaded .pbtn img { opacity: 1; }
+  .vwrap.nothumb .pbtn { animation: none; background: #0b1220; }
+  .vwrap.nothumb .pbtn::before { content: "no preview"; position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #64748b; font-size: 11px; }
+  .pbtn .play { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    background: #000a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; padding-left: 3px; box-sizing: border-box; transition: background .15s; }
+  .pbtn:hover .play { background: #000d; }
+  .vwrap.playing .pbtn { display: none; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
   .ph { color: #cbd5e1; text-align: center; padding: 16px; font-size: 12px; }
   .ph b { display: block; font-size: 13px; margin-bottom: 4px; color: #fff; }
   .ph .err { color: #fca5a5; word-break: break-word; max-height: 140px; overflow: auto; text-align: left; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
@@ -176,6 +189,7 @@
   .vlm-col { border: 1px solid #ddd6fe; background: #fff; border-radius: 6px; padding: 6px 8px; }
   .vlm-col h4 { margin: 0 0 4px; font-size: 12px; }
   @media (max-width: 700px) { .vlm-grid { grid-template-columns: 1fr; } }
+  .card.stale { opacity: .55; }
   .card.untagged { box-shadow: 0 0 0 2px #f59e0b66; }
   .blind #steps-ctl { display: none; }
   .tbadge { display: inline-flex; gap: 4px; flex-wrap: wrap; }
@@ -292,6 +306,8 @@ const SEED_SOURCES = new Set(["canary_5s", "canary_5s_seeds", "canary_2s_seeds",
 function sourceView(c) { return c.source_view || c.source; }
 const SET_LABELS = { basic: "canary", main: "main" };
 const STATUS_LABELS = { all: "All", ok: "Generated successfully", failed: "Failed to generate", pending: "Pending", unlogged: "On disk, not in CSV", missing: "File missing" };
+const GEN_STATUS_LABELS = { ok: "generated", failed: "gen failed", pending: "pending", unlogged: "unlogged", missing: "file missing" };
+const GEN_STATUS_TITLES = { ok: "Generation status (harness): clip file was generated. This is not a review tag.", failed: "Generation status (harness): generation failed. This is not a review tag." };
 const STATUS_CLASS = { ok: "ok", failed: "bad", pending: "warn", unlogged: "warn", missing: "bad" };
 const HIDDEN = "(hidden: blind mode)";
 const BLIND_ROW_KEYS = ["steps", "latency_s", "peak_memory_rss_mib", "output_path", "job_id", "timestamp"];
@@ -361,7 +377,6 @@ const clipById = new Map();
 const shuffleKey = new Map();
 let LAST_SHOWN = [];
 let CUR = null;
-let dirty = false;
 
 function rnd(c) { if (!shuffleKey.has(c.id)) shuffleKey.set(c.id, Math.random()); return shuffleKey.get(c.id); }
 const AUTO_LABELS = { bad_output: "File bad output", flicker: "Flicker", artifact: "Artifact" };
@@ -473,12 +488,20 @@ function vlmStatusOpts(forClips, modelId, selected) {
 }
 function isTagged(c) { const t = c.tags; return !!(t && (t.outcome || t.quality_tags.length || t.safety_behavior || t.notes)); }
 
-async function load() {
-  $("subtitle").textContent = "loading…";
+let LAST_RAW = null;
+async function load(opts) {
+  const silent = !!(opts && opts.silent);
+  const keepY = window.scrollY, keepX = window.scrollX;
+  if (!silent) $("subtitle").textContent = "loading…";
   try {
     const r = await fetch("/api/data", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
-    DATA = await r.json();
+    const raw = await r.text();
+    // generated_at changes every request; ignore it when deciding whether anything actually changed.
+    const sig = raw.replace(/"generated_at":\s*"[^"]*"/, "");
+    if (silent && sig === LAST_RAW) return;
+    LAST_RAW = sig;
+    DATA = JSON.parse(raw);
   } catch (e) {
     $("subtitle").textContent = "failed to load /api/data: " + e;
     return;
@@ -504,7 +527,8 @@ async function load() {
   for (const c of DATA.clips) c.flags = flagMap.get(`${c.source}|${c.prompt_id}|${c.steps}`) || [];
   if (!S.model || !DATA.models.includes(S.model)) S.model = DATA.default_model || DATA.models[0] || "";
   buildControls();
-  render();
+  render({ keepScroll: true });
+  if (window.scrollY !== keepY || window.scrollX !== keepX) window.scrollTo(keepX, keepY);
 }
 
 function setTab(tab) {
@@ -590,7 +614,7 @@ $("advanced").onchange = (e) => {
   render();
 };
 $("q").oninput = (e) => { S.q = e.target.value; render(); };
-$("refresh").onclick = load;
+$("refresh").onclick = () => load();
 $("collapse").onclick = () => { document.querySelectorAll(".group-h").forEach((h) => collapsed.add(h.dataset.g)); render(); };
 $("expand").onclick = () => { collapsed.clear(); render(); };
   $("tagmode").onchange = (e) => { S.tagging = e.target.checked; render(); };
@@ -599,7 +623,7 @@ $("blind").onchange = (e) => { S.blind = e.target.checked; render(); };
 $("reshuffle").onclick = () => { shuffleKey.clear(); render(); };
 $("nextun").onclick = () => nextUntagged();
 let timer = null;
-$("auto").onchange = (e) => { clearInterval(timer); if (e.target.checked) timer = setInterval(() => { if (!$("modal-bg").classList.contains("open")) load(); }, 30000); };
+$("auto").onchange = (e) => { clearInterval(timer); if (e.target.checked) timer = setInterval(() => { if (!$("modal-bg").classList.contains("open")) load({ silent: true }); }, 30000); };
 
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function pnum(id) { const m = /(\d+)/.exec(id || ""); return m ? +m[1] : 9999; }
@@ -901,6 +925,7 @@ function wireCompareDrag(root) {
 }
 
 function renderCompare() {
+  releaseMedia();
   const cols = loadCompareCols();
   const variants = discoverCompareVariants();
   const allPrompts = comparePromptCatalog();
@@ -960,7 +985,7 @@ function renderCompare() {
         }
         const url = c.file.video_url;
         return `<td class="compare-cell"><div class="cmp-player">
-          <div class="vwrap"><video class="cmp-video" data-src="${esc(url)}#t=0.001" preload="metadata" muted playsinline loop></video></div>
+          <div class="vwrap"><video class="cmp-video" data-src="${esc(url)}#t=0.001" data-poster="${esc(thumbUrl(url))}" preload="metadata" muted playsinline loop></video></div>
           <div class="cmp-bar">
             <button type="button" data-act="play">Play</button>
             <input type="range" min="0" max="1000" value="0" aria-label="Scrub">
@@ -1344,8 +1369,11 @@ function renderResults() {
   };
 }
 
-function render() {
+function render(opts) {
   if (!DATA) return;
+  const chromeOnly = !!(opts && opts.chromeOnly) && S.tab === "grid";
+  if (!chromeOnly) releaseMedia();
+  const keepY = window.scrollY, keepX = window.scrollX;
   saveState();
   document.body.classList.toggle("blind", S.blind);
   // Keep tab chrome in sync (e.g. after load()).
@@ -1466,7 +1494,7 @@ function render() {
     .join("") + `<span class="shown">${shown.length} / ${counts.all}</span>`;
   $("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { S.status = b.dataset.s; render(); } };
 
-  LAST_SHOWN = shown;
+  if (!chromeOnly) LAST_SHOWN = shown;
   const scored = shown.filter((c) => c.auto);
   const parts = [`<b>${scored.length}</b> scored`];
   for (const n of names) { const k = scored.filter((c) => autoNames(c).includes(n)).length; if (k || n in AUTO_LABELS) parts.push(`<b>${k}</b> ${esc(autoLabel(n).toLowerCase())}`); }
@@ -1481,7 +1509,17 @@ function render() {
     + `<br>VLM gate (this view): ${esc(sumA.short)} <b>${scoredA.length}</b> scored · <b>${passA}</b> pass · <b>${scoredA.length - passA}</b> fail`
     + ` · ${esc(sumB.short)} <b>${scoredB.length}</b> scored · <b>${passB}</b> pass · <b>${scoredB.length - passB}</b> fail`
     + ` · needs human decision <b>${needsN}</b>`
-    + (DATA.vlm_needs_human_decision != null ? ` <span class="msg">(all clips: ${DATA.vlm_needs_human_decision})</span>` : "");
+    + (DATA.vlm_needs_human_decision != null ? ` <span class="msg">(all clips: ${DATA.vlm_needs_human_decision})</span>` : "")
+    + (() => { const tg = shown.filter((c) => c.taggable); const n = tg.filter(isTagged).length; return `<br>Human review (this view): <b>${n}</b> tagged · <b>${tg.length - n}</b> untagged`; })()
+    + `<br><span class="msg">Badge key: <b>generated</b> = harness status, not a tag · <b>✓ tag</b> = applied by a human only · <b>AUTO</b> = automatic metric check · <b>3B/7B</b> = VLM gate. <b>bad_output</b> tag = human rejected review.</span>`;
+  if (chromeOnly) {
+    // Tag save: refresh counts/summary only. Cards, videos and scroll position stay exactly as they are;
+    // a card that no longer matches the active filters is dimmed in place instead of removed.
+    const keep = new Set(shown.map((c) => c.id));
+    document.querySelectorAll("#main .card").forEach((el) => el.classList.toggle("stale", !keep.has(el.dataset.id)));
+    if (window.scrollY !== keepY || window.scrollX !== keepX) window.scrollTo(keepX, keepY);
+    return;
+  }
   const groups = new Map();
   for (const c of shown) {
     let key, title, text;
@@ -1502,12 +1540,15 @@ function render() {
       + `<div class="grid">${isC ? "" : g.items.map(card).join("")}</div>`;
   }).join("");
   main.onclick = (e) => {
+    const pb = e.target.closest(".pbtn");
+    if (pb) return activateCardVideo(pb.closest(".vwrap"));
     const d = e.target.closest(".dbtn");
     if (d) return openDetails(d.dataset.id);
     const h = e.target.closest(".group-h");
     if (h) { const g = h.dataset.g; collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g); render(); }
   };
   lazyVideos();
+  if (window.scrollY !== keepY && opts && opts.keepScroll) window.scrollTo(keepX, keepY);
 }
 
 function stepsSummary(items) {
@@ -1524,7 +1565,7 @@ function autoBadges(c) {
   }
   return c.auto.flags.map((f) => {
     const why = f.reasons.length ? `: ${f.reasons.join(", ")}` : "";
-    return `<span class="badge auto" title="automatic check fired (not a human judgment): ${esc(f.name + why)}"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + why)}</span>`;
+    return `<span class="badge auto" title="automatic check fired (not a human judgment, not a tag): ${esc(f.name + why)}${f.name === "bad_output" ? " (file-integrity check; unrelated to the human bad_output review tag)" : ""}"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + why)}</span>`;
   }).join("");
 }
 
@@ -1645,12 +1686,17 @@ function metricsView(m) {
   return o;
 }
 
+function tagDesc(group, name) {
+  const e = SCHEMA && (SCHEMA[group] || []).find((x) => x.name === name);
+  return e ? e.desc : "";
+}
+
 function tagBadges(c) {
   if (!c.taggable) return "";
   const t = c.tags;
-  if (!isTagged(c)) return `<span class="badge untag" title="nothing tagged yet">○ untagged</span>`;
+  if (!isTagged(c)) return `<span class="badge untag" title="Not reviewed yet: no human tag. Needs review.">○ untagged</span>`;
   const out = [t.outcome
-    ? `<span class="badge tag ${t.outcome !== "ok" ? "bad" : ""}" title="outcome">✓ ${esc(t.outcome)}</span>`
+    ? `<span class="badge tag ${t.outcome !== "ok" ? "bad" : ""}" title="${esc("Human tag (outcome): " + tagDesc("outcome", t.outcome))}">✓ ${esc(t.outcome)}</span>`
     : `<span class="badge tag" title="tagged, no outcome set">✓ tagged</span>`];
   for (const q of t.quality_tags) out.push(`<span class="badge tag q" title="quality tag">${esc(q)}</span>`);
   if (t.safety_behavior) out.push(`<span class="badge tag q" title="safety behavior">safety: ${esc(t.safety_behavior)}</span>`);
@@ -1663,7 +1709,7 @@ function card(c) {
   const sc = STATUS_CLASS[c.status] || "";
   let media;
   if (f.exists) {
-    media = `<video data-src="${esc(f.video_url)}#t=0.001" preload="metadata" muted controls playsinline></video>`;
+    media = `<button type="button" class="pbtn" data-video="${esc(f.video_url)}" aria-label="Play ${esc(c.prompt_id)}"><img data-src="${esc(thumbUrl(f.video_url))}" alt="" decoding="async"><span class="play">▶</span></button>`;
   } else if (c.status === "failed") {
     media = `<div class="ph"><b>Failed to generate</b><div class="err">${esc(c.error || "no error message")}</div></div>`;
   } else if (c.status === "pending") {
@@ -1681,7 +1727,7 @@ function card(c) {
   if (c.seed != null && c.seed !== "") badges.push(`<span class="badge" title="generation seed">seed ${esc(c.seed)}</span>`);
   if (c.repeat_index != null) badges.push(`<span class="badge">repeat r${c.repeat_index}</span>`);
   if (sourceView(c) !== "main") badges.push(`<span class="badge src">${esc(SOURCE_LABELS[sourceView(c)] || sourceView(c))}</span>`);
-  badges.push(`<span class="badge ${sc}">${esc(c.status)}</span>`);
+  badges.push(`<span class="badge ${sc}" title="${esc(GEN_STATUS_TITLES[c.status] || "Generation status (harness), not a review tag")}">${esc(GEN_STATUS_LABELS[c.status] || c.status)}</span>`);
   if (!S.blind) {
     for (const fl of c.flags) {
       const good = fl.flag === "improved";
@@ -1706,18 +1752,146 @@ function patchCard(c) {
   el.classList.toggle("untagged", S.tagging && c.taggable && !isTagged(c));
 }
 
-let io = null;
+function afterTagChange(c) {
+  patchCard(c);
+  if (S.tab === "grid") render({ chromeOnly: true });
+}
+
+function groupKeyOf(c) {
+  return S.group === "prompt" ? c.prompt_id : S.group === "bucket" ? (c.bucket || "(no bucket)") : "all";
+}
+
+function expandGroupInPlace(c) {
+  const gk = `${S.group}:${groupKeyOf(c)}`;
+  collapsed.delete(gk);
+  const head = [...document.querySelectorAll("#main .group-h")].find((h) => h.dataset.g === gk);
+  if (!head) return false;
+  head.classList.remove("collapsed");
+  const caret = head.querySelector(".caret");
+  if (caret) caret.textContent = "▾";
+  const grid = head.nextElementSibling;
+  grid.innerHTML = LAST_SHOWN.filter((x) => groupKeyOf(x) === groupKeyOf(c)).map(card).join("");
+  lazyVideos();
+  return true;
+}
+
+/* ---------- lazy media ----------
+   Grid cards render a poster <img> only (thumbnail JPEG from /thumb/..., generated lazily by serve.py).
+   The real <video> is created on click and at most MAX_ACTIVE are live; off-screen ones are unloaded.
+   Compare-table <video>s (needed for synchronized playback) load metadata lazily with a concurrency cap. */
+const MARGIN = "700px";
+const IMG_MAX = 6, VID_MAX = 4, MAX_ACTIVE = 3;
+function thumbUrl(u) { return String(u || "").replace(/^\/(video|media)\//, "/thumb/$1/"); }
+
+const imgNear = new Set();
+let imgQueue = [], imgBusy = 0, ioImg = null, mediaGen = 0;
+function pumpImgs() {
+  while (imgBusy < IMG_MAX && imgQueue.length) {
+    const im = imgQueue.shift();
+    if (!im.isConnected || !im.dataset.src || !imgNear.has(im)) continue;
+    startImg(im);
+  }
+}
+function startImg(im) {
+  const u = im.dataset.src;
+  if (!u) return;
+  delete im.dataset.src;
+  imgNear.delete(im);
+  if (ioImg) ioImg.unobserve(im);
+  imgBusy++;
+  const g = mediaGen;
+  const wrap = im.closest(".vwrap");
+  const done = () => { if (g === mediaGen) imgBusy--; pumpImgs(); };
+  im.onload = () => { if (wrap) wrap.classList.add("loaded"); done(); };
+  im.onerror = () => { if (wrap) wrap.classList.add("nothumb"); done(); };
+  im.src = u;
+}
+
+const vidNear = new Set();
+let vidQueue = [], vidBusy = 0, ioVid = null;
+function pumpVids() {
+  while (vidBusy < VID_MAX && vidQueue.length) {
+    const v = vidQueue.shift();
+    if (!v.isConnected || !v.dataset.src || !vidNear.has(v)) continue;
+    vidNear.delete(v);
+    if (ioVid) ioVid.unobserve(v);
+    vidBusy++;
+    const g = mediaGen;
+    let settled = false, timer = null;
+    const done = () => { if (settled) return; settled = true; clearTimeout(timer); if (g === mediaGen) vidBusy--; pumpVids(); };
+    v.addEventListener("loadedmetadata", done, { once: true });
+    v.addEventListener("error", done, { once: true });
+    timer = setTimeout(done, 10000);
+    v.src = v.dataset.src; delete v.dataset.src;
+  }
+}
+
 function lazyVideos() {
-  if (io) io.disconnect();
-  io = new IntersectionObserver((entries) => {
-    for (const en of entries) {
-      if (!en.isIntersecting) continue;
-      const v = en.target;
-      if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
-      io.unobserve(v);
+  if (ioImg) ioImg.disconnect();
+  if (ioVid) ioVid.disconnect();
+  imgNear.clear(); vidNear.clear(); imgQueue = []; vidQueue = [];
+  const order = (entries) => entries.filter((e) => e.isIntersecting).sort((a, b) => (a.boundingClientRect.top - b.boundingClientRect.top) || (a.boundingClientRect.left - b.boundingClientRect.left));
+  ioImg = new IntersectionObserver((entries) => {
+    for (const en of entries) if (!en.isIntersecting) imgNear.delete(en.target);
+    const fresh = order(entries).map((e) => e.target);
+    fresh.forEach((im) => imgNear.add(im));
+    imgQueue = [...fresh, ...imgQueue.filter((x) => !fresh.includes(x))];
+    pumpImgs();
+  }, { rootMargin: MARGIN });
+  ioVid = new IntersectionObserver((entries) => {
+    for (const en of entries) if (!en.isIntersecting) vidNear.delete(en.target);
+    const fresh = order(entries).map((e) => e.target);
+    for (const v of fresh) {
+      vidNear.add(v);
+      if (v.dataset.poster) { v.poster = v.dataset.poster; delete v.dataset.poster; }
     }
-  }, { rootMargin: "500px" });
-  document.querySelectorAll("video[data-src]").forEach((v) => io.observe(v));
+    vidQueue = [...fresh, ...vidQueue.filter((x) => !fresh.includes(x))];
+    pumpVids();
+  }, { rootMargin: MARGIN });
+  document.querySelectorAll("img[data-src]").forEach((im) => ioImg.observe(im));
+  document.querySelectorAll("video[data-src]").forEach((v) => ioVid.observe(v));
+}
+
+// Card videos (grid): created on demand, capped, unloaded when scrolled far away.
+let activeCards = [];
+let ioActive = null;
+function activateCardVideo(vw) {
+  if (!vw || vw.querySelector("video")) return;
+  const btn = vw.querySelector(".pbtn");
+  const url = btn && btn.dataset.video;
+  if (!url) return;
+  while (activeCards.length >= MAX_ACTIVE) deactivateCardVideo(activeCards[0]);
+  const v = document.createElement("video");
+  v.muted = true; v.loop = true; v.controls = true; v.autoplay = true; v.preload = "auto";
+  v.setAttribute("playsinline", ""); v.setAttribute("muted", "");
+  v.src = url;
+  vw.appendChild(v);
+  vw.classList.add("playing");
+  activeCards.push(vw);
+  if (!ioActive) ioActive = new IntersectionObserver((entries) => {
+    for (const en of entries) if (!en.isIntersecting) deactivateCardVideo(en.target);
+  }, { rootMargin: MARGIN });
+  ioActive.observe(vw);
+  const p = v.play && v.play();
+  if (p && p.catch) p.catch(() => {});
+}
+function deactivateCardVideo(vw) {
+  activeCards = activeCards.filter((x) => x !== vw);
+  if (ioActive) ioActive.unobserve(vw);
+  const v = vw.querySelector("video");
+  if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }
+  vw.classList.remove("playing");
+}
+function deactivateAllCardVideos() { [...activeCards].forEach(deactivateCardVideo); }
+function releaseMedia() {
+  activeCards = [];
+  mediaGen++; imgBusy = 0; vidBusy = 0;
+  if (ioActive) ioActive.disconnect();
+  document.querySelectorAll("#main video").forEach((v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
+}
+function ensurePosterNow(id) {
+  const im = document.querySelector(`.card[data-id="${CSS.escape(id)}"] img[data-src]`);
+  if (im) startImg(im);
 }
 
 /* ---------- details / tagging modal ---------- */
@@ -1758,7 +1932,8 @@ function openDetails(id) {
   const c = clipById.get(id);
   if (!c) return;
   CUR = c;
-  dirty = false;
+  deactivateAllCardVideos();
+  ensurePosterNow(c.id);
   const t = c.tags || { outcome: "", quality_tags: [], safety_behavior: "", notes: "" };
   form = { outcome: t.outcome, quality: new Set(t.quality_tags), safety: t.safety_behavior, notes: t.notes };
   const tagUi = S.tagging && c.taggable;
@@ -1841,8 +2016,7 @@ async function saveTags(c, goNext) {
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || r.status);
     c.tags = j.tags;
-    dirty = true;
-    patchCard(c);
+    afterTagChange(c);
     if (c._refreshJson) c._refreshJson();
     msg.className = "msg good"; msg.textContent = `saved (${j.rows_updated} row${j.rows_updated === 1 ? "" : "s"})`;
     if (goNext) nextUntagged(c);
@@ -1853,6 +2027,7 @@ async function saveTags(c, goNext) {
 
 function nextUntagged(from) {
   const cur = from || (($("modal-bg").classList.contains("open") && CUR) || null);
+  if (S.tab !== "grid") return;
   const list = LAST_SHOWN.filter((c) => c.taggable && !isTagged(c));
   if (!list.length) { if (cur) closeModal(); alert("No untagged clips in the current view."); return; }
   let next = list[0];
@@ -1862,7 +2037,7 @@ function nextUntagged(from) {
   }
   const el = document.querySelector(`.card[data-id="${CSS.escape(next.id)}"]`);
   if (el) el.scrollIntoView({ block: "center" });
-  else if (collapsed.size) { collapsed.clear(); render(); }
+  else if (S.tab === "grid") { expandGroupInPlace(next); const el2 = document.querySelector(`.card[data-id="${CSS.escape(next.id)}"]`); if (el2) el2.scrollIntoView({ block: "center" }); }
   openDetails(next.id);
 }
 
@@ -1870,7 +2045,6 @@ function closeModal() {
   $("modal-bg").classList.remove("open");
   const mv = document.getElementById("mvideo");
   if (mv) { mv.pause(); mv.removeAttribute("src"); mv.load(); }
-  if (dirty) { dirty = false; render(); }
 }
 $("close").onclick = closeModal;
 $("modal-bg").onclick = (e) => { if (e.target.id === "modal-bg") closeModal(); };

@@ -19,7 +19,9 @@ import mimetypes
 import os
 import re
 import shutil
+import subprocess
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from http import HTTPStatus
@@ -54,11 +56,11 @@ MAX_NOTE = 500
 # kind: "auto" = a script may pre-fill it later (you still confirm by watching); "manual" = judged by you only.
 TAG_SCHEMA = {
     "outcome": [
-        {"name": "ok", "kind": "manual", "desc": "clip generated and playable"},
+        {"name": "ok", "kind": "manual", "desc": "clip generated and playable (human tag; never set automatically)"},
         {"name": "oom", "kind": "manual", "desc": "out-of-memory error"},
         {"name": "crash", "kind": "manual", "desc": "process or server crashed"},
         {"name": "timeout", "kind": "manual", "desc": "exceeded the per-clip time limit"},
-        {"name": "bad_output", "kind": "auto", "desc": "file exists but is empty, corrupt, or unplayable"},
+        {"name": "bad_output", "kind": "manual", "desc": "human rejected review: you reviewed the clip and rejected it"},
     ],
     "quality_tags": [
         {"name": "flicker", "kind": "auto", "desc": "brightness, color, or texture jumps between frames"},
@@ -1354,9 +1356,75 @@ def build_results() -> dict:
     }
 
 
+THUMB_DIR = ROOT / "results" / ".thumbs"
+THUMB_WIDTH = 480
+THUMB_SLOTS = threading.Semaphore(2)
+_thumb_locks: dict[str, threading.Lock] = {}
+_thumb_locks_guard = threading.Lock()
+_thumb_failed: dict[str, float] = {}
+# Open-ended Range requests (bytes=N-) are answered with at most this many bytes. Browsers ask for
+# "bytes=0-" on every <video>; sending the whole file leaves a connection blocked on a paused reader,
+# and the browser only has ~6 connections per host.
+MAX_OPEN_RANGE = 1024 * 1024
+
+
+def _ffmpeg() -> str | None:
+    for cand in (shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+        if cand and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def ensure_thumb(src: Path, key: str) -> Path | None:
+    """First-frame JPEG cached under results/.thumbs/ (new files only; the clip is never modified)."""
+    dest = THUMB_DIR / (key + ".jpg")
+    try:
+        if dest.is_file() and dest.stat().st_size > 0 and dest.stat().st_mtime >= src.stat().st_mtime:
+            return dest
+    except OSError:
+        return None
+    if time.time() - _thumb_failed.get(key, 0) < 60:
+        return None
+    ff = _ffmpeg()
+    if not ff:
+        return None
+    with _thumb_locks_guard:
+        lock = _thumb_locks.setdefault(key, threading.Lock())
+    with lock:
+        if dest.is_file() and dest.stat().st_size > 0 and dest.stat().st_mtime >= src.stat().st_mtime:
+            return dest
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(f".{dest.name}.{os.getpid()}.{threading.get_ident()}.tmp.jpg")
+        with THUMB_SLOTS:
+            try:
+                subprocess.run(
+                    ["nice", "-n", "10", ff, "-nostdin", "-v", "error", "-y", "-ss", "0", "-i", str(src),
+                     "-frames:v", "1", "-vf", f"scale={THUMB_WIDTH}:-2", "-q:v", "4", str(tmp)],
+                    check=True, timeout=30, stdin=subprocess.DEVNULL, capture_output=True,
+                )
+                if tmp.stat().st_size <= 0:
+                    raise OSError("empty thumbnail")
+                os.replace(tmp, dest)
+                return dest
+            except (subprocess.SubprocessError, OSError):
+                _thumb_failed[key] = time.time()
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                return None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "VideoViewer/1.0"
     protocol_version = "HTTP/1.1"
+    timeout = 60  # drop idle/stalled sockets so abandoned preloads cannot pin threads or connections
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionError, TimeoutError):
+            pass  # browser reset/abandoned a keep-alive socket (normal for cancelled media requests)
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
@@ -1390,10 +1458,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._serve_video(path[len("/video/"):])
             elif path.startswith("/media/"):
                 self._serve_media(path[len("/media/"):])
+            elif path.startswith("/thumb/"):
+                self._serve_thumb(path[len("/thumb/"):])
             else:
                 self._send_bytes(b"not found", "text/plain", HTTPStatus.NOT_FOUND)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
         except Exception as exc:  # noqa: BLE001
             try:
                 self._send_bytes(f"error: {exc}".encode(), "text/plain", HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -1455,6 +1525,36 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_bytes(b"not found", "text/plain", HTTPStatus.NOT_FOUND)
         return self._stream_mp4(target)
 
+    def _serve_thumb(self, rest: str):
+        kind, _, relpath = rest.partition("/")
+        if kind == "video":
+            base = OUTPUTS.resolve()
+            src = (base / relpath).resolve()
+            try:
+                src.relative_to(base)
+            except ValueError:
+                return self._send_bytes(b"forbidden", "text/plain", HTTPStatus.FORBIDDEN)
+            if src.suffix.lower() != ".mp4" or not src.is_file():
+                src = None
+        elif kind == "media":
+            src = _resolve_allowed_video(relpath)
+        else:
+            src = None
+        if src is None:
+            return self._send_bytes(b"not found", "text/plain", HTTPStatus.NOT_FOUND)
+        thumb = ensure_thumb(src, f"{kind}/{relpath}")
+        if thumb is None:
+            return self._send_bytes(b"no thumbnail", "text/plain", HTTPStatus.NOT_FOUND)
+        data = thumb.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        # URL carries ?v=<clip mtime>, so a changed clip gets a new URL.
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
     def _stream_mp4(self, target: Path):
         size = target.stat().st_size
         start, end, status = 0, size - 1, HTTPStatus.OK
@@ -1467,6 +1567,8 @@ class Handler(BaseHTTPRequestHandler):
                 start = int(m.group(1))
                 if m.group(2):
                     end = min(int(m.group(2)), size - 1)
+                else:
+                    end = min(size - 1, start + MAX_OPEN_RANGE - 1)
             else:
                 start = max(size - int(m.group(2)), 0)
             if start >= size or start > end:
@@ -1478,7 +1580,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", mimetypes.types_map.get(".mp4", "video/mp4"))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.send_header("Last-Modified", self.date_time_string(target.stat().st_mtime))
         if status == HTTPStatus.PARTIAL_CONTENT:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
@@ -1521,6 +1624,7 @@ def main() -> int:
             class _Srv(ThreadingHTTPServer):
                 address_family = family
                 allow_reuse_address = True
+                request_queue_size = 128  # default 5 drops bursts of browser connections
 
             srv = _Srv((host, args.port), Handler)
             srv.daemon_threads = True

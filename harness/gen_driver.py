@@ -270,9 +270,14 @@ def _row_matches_clip(
     return True
 
 
+def _gen_outcome(row: dict[str, str]) -> str:
+    """Generation result: new rows use gen_outcome; older rows stored it in the (now human-only) outcome column."""
+    return (row.get("gen_outcome") or row.get("outcome") or "").strip().lower()
+
+
 def _row_is_terminal(row: dict[str, str]) -> bool:
     status = (row.get("status") or "").strip().lower()
-    outcome = (row.get("outcome") or "").strip().lower()
+    outcome = _gen_outcome(row)
     if status in ("ok", "skipped") or outcome == gb.OUTCOME_OK:
         return True
     if outcome in gb.TERMINAL_OUTCOMES:
@@ -308,7 +313,7 @@ def _find_matching_row(
             continue
         if require_ok_file:
             status = (r.get("status") or "").strip().lower()
-            outcome = (r.get("outcome") or "").strip().lower()
+            outcome = _gen_outcome(r)
             if status in ("ok", "skipped") or outcome == gb.OUTCOME_OK:
                 rel = (r.get("output_path") or "").strip()
                 if not rel or not (ROOT / rel).is_file() or (ROOT / rel).stat().st_size <= 1024:
@@ -973,6 +978,9 @@ def _build_row(
     outcome: str,
     notes: str,
 ) -> dict[str, Any]:
+    # `notes` is human-owned (it counts as "tagged" in the viewer). Harness remarks go to `error` instead.
+    if notes and notes not in (error or ""):
+        error = f"{error}; {notes}" if error else notes
     return {
         "timestamp": csv_utils.utc_now(),
         "model": plan.model_id,
@@ -995,10 +1003,12 @@ def _build_row(
         "output_path": _rel(clip.dest) or str(clip.dest),
         "job_id": job_id,
         "attempt": attempt,
-        "outcome": outcome,
+        "gen_outcome": outcome,
+        # Human-owned tag column: the harness never fills it (see docs/failure-tags.md).
+        "outcome": "",
         "quality_tags": "",
         "safety_behavior": "",
-        "notes": notes[:500] if notes else "",
+        "notes": "",
     }
 
 
@@ -1015,9 +1025,7 @@ def execute_plan(plan: ResolvedPlan) -> int:
         if clip.status == "reuse_suite" and clip.reuse_row is not None:
             row = dict(clip.reuse_row)
             row["timestamp"] = csv_utils.utc_now()
-            note = (row.get("notes") or "").strip()
-            reuse_note = f"reused from {plan.reuse_suite}"
-            row["notes"] = f"{note}; {reuse_note}" if note else reuse_note
+            row["job_id"] = f"reused from {plan.reuse_suite}"
             csv_utils.append_csv(clip.csv_path, _fields_for_clip(plan, clip), row)
             reused += 1
             print(

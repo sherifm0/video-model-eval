@@ -35,6 +35,11 @@ Wan legacy paths (`results/runs.csv`, `results/canary_5s_runs.csv`, `results/can
 ### Viewer: Main grid (2s)
 Wan + LTX 2s clips share the **Main grid (2s)** source filter (`source_view`); distinguish with the model filter/badge. LTX tags save under `results/<model>/full_2s/runs.csv` (Wan `results/runs.csv` untouched). LTX has one distilled setting (no Wan-equivalent 20/50 steps).
 
+### Viewer: tags vs generation status
+- The card's `generated` / `gen failed` badge is the harness result (`status` in runs.csv). The `✓ <outcome>` badge is a **human tag** only; clips with no tag show `○ untagged` and need review. The `AUTO` badges (metrics.csv) and the `3B`/`7B` VLM badges are automated checks, never tags.
+- `bad_output` (tag) = human rejected review. See `docs/failure-tags.md`.
+- The harness writes its generation result to `gen_outcome`, never to the human `outcome` tag column.
+
 ### Legacy scripts & backups
 
 Retired Phase 4 scorers, superseded per-run scoring/generation scripts, one-off migrations, and prior cleanup snapshots are preserved under `archive/` (see `archive/README.md`).

@@ -4,13 +4,16 @@
 - Every clip gets exactly one `outcome` and zero or more `quality_tags`.
 - Add the columns `outcome`, `quality_tags`, and `notes` to `results/runs.csv`.
 - Tags marked (auto) can be pre-filled by a script, but I confirm them by watching. Tags marked (manual) are judged by me only.
+- Tags are applied by a human in the viewer. No script, scorer, or the generation harness writes `outcome`, `quality_tags`, `safety_behavior`, or `notes`. The harness records its own result in `status` and `gen_outcome` (ok/oom/crash/timeout/bad), which the viewer shows as `generated` / `gen failed`, not as a tag. A clip with all four tag fields blank is untagged and needs review.
+- The automatic file-integrity check in `metrics.csv` is also named `bad_output`. It is an AUTO badge in the viewer ("File bad output"), not the human `bad_output` tag.
+- Rows written by the harness before this change may carry a harness-written `outcome` (mostly `ok`). Those cannot be told apart from a human `ok` by the data alone.
 
 ## Outcome (hard failures)
 - `ok`: clip generated and playable
 - `oom`: out-of-memory error
 - `crash`: process or server crashed
 - `timeout`: exceeded the per-clip time limit
-- `bad_output`: file exists but is empty, corrupt, or unplayable (auto)
+- `bad_output`: human rejected review. A human reviewed the clip and rejected it (manual)
 
 ## Quality tags
 - `flicker`: brightness, color, or texture jumps between frames (auto, via frame-difference or warping error)

@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV_LOCK = ROOT / "results" / ".csv.lock"
 
 TAG_FIELDS = ["outcome", "quality_tags", "safety_behavior", "notes"]
+# Harness-assigned generation result (ok/oom/crash/timeout/bad). Kept apart from the human-owned `outcome` tag
+# column so a successful generation never looks like a human "ok" tag.
+GEN_FIELDS = ["gen_outcome"]
 
 RUNS_FIELDS = [
     "timestamp",
@@ -59,6 +62,7 @@ HARNESS_RUNS_FIELDS = [
     "output_path",
     "job_id",
     "attempt",
+    *GEN_FIELDS,
     *TAG_FIELDS,
 ]
 
@@ -80,6 +84,7 @@ REPEAT_FIELDS = [
     "output_path",
     "job_id",
     "attempt",
+    *GEN_FIELDS,
     *TAG_FIELDS,
 ]
 
@@ -105,6 +110,7 @@ PROBE_RUNS_FIELDS = [
     "output_path",
     "job_id",
     "attempt",
+    *GEN_FIELDS,
     *TAG_FIELDS,
 ]
 
