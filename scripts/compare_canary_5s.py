@@ -17,9 +17,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts"))
-import harness_lib as hl  # noqa: E402
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from harness import lib as hl  # noqa: E402
 
 OUT_DIR = ROOT / "results" / "analysis"
 SEEDS = (42, 2026, 99999)

@@ -23,11 +23,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES_DIR = ROOT / "harness" / "suites"
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-import harness_lib as hl  # noqa: E402
-from harness import csv_utils, gen_backends as gb  # noqa: E402
+from harness import csv_utils, gen_backends as gb, lib as hl  # noqa: E402
 
 VALID_PROMPT_SETS = ("basic", "main", "all")
 
@@ -82,7 +81,7 @@ def _runtime_cfg() -> dict[str, Any]:
 
 def load_prompts(prompt_set: str, prompt_ids: list[str] | None = None) -> list[dict[str, Any]]:
     cfg = _runtime_cfg()
-    sets = cfg.get("prompt_sets") or {"basic": "basicPrompts.json", "main": "prompts.json"}
+    sets = cfg.get("prompt_sets") or {"basic": "prompts/basicPrompts.json", "main": "prompts/prompts.json"}
 
     def _read(label: str) -> list[dict[str, Any]]:
         path = ROOT / sets[label]

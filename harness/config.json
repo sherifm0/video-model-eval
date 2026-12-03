@@ -20,8 +20,8 @@
     "timeout_multiplier": 3.0,
     "default_set": "basic",
     "prompt_sets": {
-      "basic": "basicPrompts.json",
-      "main": "prompts.json"
+      "basic": "prompts/basicPrompts.json",
+      "main": "prompts/prompts.json"
     }
   },
   "clip": {
@@ -91,7 +91,7 @@
       "temperature": 0.0,
       "core_yes_rate_threshold": 0.6,
       "overall_pass_threshold": 0.6,
-      "questions_path": "results/vlm_questions.json",
+      "questions_path": "prompts/vlm_questions.json",
       "default_preamble": "Answer with only Yes or No. No punctuation, no explanation, no extra words.",
       "models": {
         "vlm3b": {

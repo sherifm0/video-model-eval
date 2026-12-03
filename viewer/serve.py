@@ -31,11 +31,11 @@ from urllib.parse import unquote, urlsplit
 
 VIEWER_DIR = Path(__file__).resolve().parent
 ROOT = VIEWER_DIR.parent
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 if str(VIEWER_DIR) not in sys.path:
     sys.path.insert(0, str(VIEWER_DIR))
-import harness_lib as hl  # noqa: E402
+from harness import lib as hl  # noqa: E402
 import human_vs_auto  # noqa: E402
 
 OUTPUTS = ROOT / "outputs"
@@ -811,9 +811,14 @@ def pick_primary(rows: list[dict]) -> dict:
 
 def build_data() -> dict:
     cfg = read_json(ROOT / "config.json", {})
+    rt_cfg = (hl.load_eval_config().get("runtime") or {})
     paths = cfg.get("paths", {})
+    prompt_sets = rt_cfg.get("prompt_sets") or cfg.get("prompt_sets") or {
+        "basic": "prompts/basicPrompts.json",
+        "main": "prompts/prompts.json",
+    }
     prompts: dict[str, dict[str, dict]] = {}
-    for set_name, fname in (cfg.get("prompt_sets") or {}).items():
+    for set_name, fname in prompt_sets.items():
         for p in read_json(ROOT / fname, []):
             prompts.setdefault(set_name, {})[p["id"]] = p
     prompt_any: dict[str, tuple[str, dict]] = {}

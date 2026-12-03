@@ -9,7 +9,7 @@ Examples:
   .venv/bin/python scripts/generate.py --list-suites
   .venv/bin/python scripts/generate.py --model ltx-2.5-mlx-q8 --suite canary_5s --dry-run
   .venv/bin/python scripts/generate.py --model ltx-2.3-mlx-q8 --suite full_5s --detached
-  .venv/bin/python scripts/generate.py --model wan2.2-ti2v-5b-q8 --suite canary_seeds_5s --dry-run
+  .venv/bin/python scripts/generate.py --model wan2.2-ti2v-5b-q8 --suite canary_5s --dry-run
   .venv/bin/python scripts/generate.py --model wan2.2-ti2v-5b-q8 --suite probe --prompt-ids prompt_01 --seconds 5 --steps 20 --dry-run
 """
 
@@ -23,11 +23,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts"))
 
-import harness_lib as hl  # noqa: E402
-from harness import gen_driver as gd  # noqa: E402
+from harness import gen_driver as gd, lib as hl  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:

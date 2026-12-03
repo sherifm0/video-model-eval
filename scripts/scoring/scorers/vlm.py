@@ -54,7 +54,7 @@ def load_question_bank(path: Path | str | None = None, *, config: dict[str, Any]
         or "Answer with only Yes or No. No punctuation, no explanation, no extra words."
     )
     if path is None:
-        rel = cfg.get("questions_path") or "results/vlm_questions.json"
+        rel = cfg.get("questions_path") or "prompts/vlm_questions.json"
         qpath = Path(rel)
         if not qpath.is_absolute():
             qpath = REPO_ROOT / qpath

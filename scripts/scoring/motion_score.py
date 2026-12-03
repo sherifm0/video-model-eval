@@ -28,10 +28,10 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-for _p in (ROOT / "scripts" / "scoring", ROOT / "scripts"):
+for _p in (ROOT, ROOT / "scripts" / "scoring"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
-import harness_lib as hl  # noqa: E402
+from harness import lib as hl  # noqa: E402
 
 OUT_CSV = ROOT / "results" / "motion_scores.csv"
 OUT_MD = ROOT / "results" / "analysis" / "motion_score.md"

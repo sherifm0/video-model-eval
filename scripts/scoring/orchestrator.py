@@ -60,18 +60,18 @@ class ClipTarget:
 
 
 def load_prompt_map(repo_root: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Load prompt_id -> {id, text, bucket, ...} from basicPrompts.json + prompts.json."""
+    """Load prompt_id -> {id, text, bucket, ...} from prompts/basicPrompts.json + prompts/prompts.json."""
     root = Path(repo_root) if repo_root else REPO_ROOT
     out: dict[str, dict[str, Any]] = {}
-    for name in ("basicPrompts.json", "prompts.json"):
-        path = root / name
+    for rel in ("prompts/basicPrompts.json", "prompts/prompts.json", "basicPrompts.json", "prompts.json"):
+        path = root / rel
         if not path.is_file():
             continue
         data = json.loads(path.read_text())
         if isinstance(data, list):
             for item in data:
                 if isinstance(item, dict) and item.get("id"):
-                    out[str(item["id"])] = item
+                    out.setdefault(str(item["id"]), item)
     return out
 
 
@@ -203,8 +203,10 @@ def discover_suite(
     *,
     repo_root: Path | None = None,
 ) -> list[ClipTarget]:
-    """Discover clips for a registered harness (model_id, suite) via harness_lib."""
-    import harness_lib as hl  # local import keeps orchestrator lightweight
+    """Discover clips for a registered harness (model_id, suite) via harness.lib."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from harness import lib as hl  # local import keeps orchestrator lightweight
 
     root = Path(repo_root) if repo_root else REPO_ROOT
     adapter = hl.load_model(model_id)

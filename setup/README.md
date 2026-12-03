@@ -12,7 +12,7 @@ Normal pull for any harness model: `.venv/bin/rapid-mlx pull <alias>` (see the t
 
 ## CLI-backed adapters (`cli.bin` resolution)
 
-Adapters with `"backend": "cli"` (such as `harness/models/ltx-2.3-mlx-q8.json`) resolve their binary in order via `scripts/harness_lib.py::resolve_cli_bin`:
+Adapters with `"backend": "cli"` (such as `harness/models/ltx-2.3-mlx-q8.json`) resolve their binary in order via `harness/lib.py::resolve_cli_bin`:
 
 1. Env var specified by `cli.bin_env` — for LTX-2.3, set `LTX_2_MLX_BIN=/path/to/ltx-2-mlx`.
 2. `PATH` lookup (`shutil.which(cli.bin)`).

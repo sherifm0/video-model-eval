@@ -1,12 +1,12 @@
 # VLM question ground truth
 
-**Purpose.** Rules for drafting and maintaining yes/no per-frame VLM checks in `results/vlm_questions.json` for the video-model-eval project. Future agents must follow this document when adding or changing questions.
+**Purpose.** Rules for drafting and maintaining yes/no per-frame VLM checks in `prompts/vlm_questions.json` for the video-model-eval project. Future agents must follow this document when adding or changing questions.
 
 **Authoritative source.** Any prompt with `"source": "user"` is **USER-AUTHORED / USER-EDITED GROUND TRUTH**: never overwrite, reword, drop, or “improve” its questions. Only fix mechanical JSON syntax if a user edit left the file unparseable (e.g. a trailing comma), without changing question text or ids.
 
 **Currently user-owned:** prompts **01, 02, 03, 12, 15**.
 
-**LOCKED (2026-11-27).** `results/vlm_questions.json` is locked as of **2026-11-27** (America/New_York), including the fully-in-frame → `info` demotion. Backup: `results/backups/vlm_questions.json.20261127-012522.locked`. Do **not** add face questions, reword text, change ids/kinds/sources, or otherwise edit the bank unless the user explicitly unlocks it. Future agents must treat this file as frozen.
+**LOCKED (2026-11-27).** `prompts/vlm_questions.json` (moved unchanged from `results/vlm_questions.json`) is locked as of **2026-11-27** (America/New_York), including the fully-in-frame → `info` demotion. Backup: `results/backups/vlm_questions.json.20261127-012522.locked`. Do **not** add face questions, reword text, change ids/kinds/sources, or otherwise edit the bank unless the user explicitly unlocks it. Future agents must treat this file as frozen.
 
 **Location.** Tracked at `docs/vlm-question-ground-truth.md`. Keep any external copies in sync when this doc changes.
 
@@ -24,7 +24,7 @@ Every question has `"kind": "core"` or `"kind": "info"`.
 
 **User override (2026-11-27): frame-containment is `info`, not `core`.** Demote (or keep as info) every question that asks whether the subject is fully / mostly inside the frame or not cut off at the edges — including ids `fully_in_frame`, `face_fully_in_frame`, `faces_fully_in_frame`, `subjects_fully_in_frame`, and similar. These still contribute to the stage-2 **overall** average when core passes; they never alone cause a stage-1 core fail. Do not invent new core questions to pad a prompt; if demoting leaves fewer than 2 core, report it and only promote when the question text itself mentions visibility.
 
-**The user may change markings** by editing `"kind"` in `results/vlm_questions.json`. Do not “correct” user `kind` values.
+**The user may change markings** by editing `"kind"` in `prompts/vlm_questions.json`. Do not “correct” user `kind` values.
 
 ---
 
