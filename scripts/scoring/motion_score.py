@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""CPU-only cheap motion scores for existing eval clips.
+"""Batch inventory motion-scoring CLI and report generator.
+
+Delegates per-clip CPU Farneback optical flow (~160px wide) to the canonical
+atomic scorer in `scripts/scoring/scorers/motion.py::score_motion`.
 
 Writes ONLY:
   results/motion_scores.csv
   results/analysis/motion_score.md
 
 Never modifies originals, runs.csv, or metrics.csv.
-One process; Farneback optical flow at ~160px wide; every frame pair.
 
 Usage:
   .venv/bin/python -u scripts/scoring/motion_score.py
-  .venv/bin/python -u scripts/scoring/motion_score.py --limit 5   # smoke
+  .venv/bin/python -u scripts/scoring/motion_score.py --limit 5 --out-csv /tmp/m.csv --out-md /tmp/m.md
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import math
 import statistics
 import sys
 import time
 from collections import defaultdict
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
