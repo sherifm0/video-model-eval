@@ -33,7 +33,10 @@ VIEWER_DIR = Path(__file__).resolve().parent
 ROOT = VIEWER_DIR.parent
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(VIEWER_DIR) not in sys.path:
+    sys.path.insert(0, str(VIEWER_DIR))
 import harness_lib as hl  # noqa: E402
+import human_vs_auto  # noqa: E402
 
 OUTPUTS = ROOT / "outputs"
 CANARY_SEEDS_ROOT = ROOT / "results" / "canary_seeds"
@@ -1356,6 +1359,39 @@ def build_results() -> dict:
     }
 
 
+_HVA_LOCK = threading.Lock()
+_HVA_CACHE: dict = {"sig": None, "payload": None}
+_HVA_SKIP_DIRS = {".thumbs", "backups", "scratch", "archive", "analysis", "seed_variance"}
+
+
+def _hva_signature() -> tuple:
+    """Cheap fingerprint of every results CSV/JSON that feeds the human-vs-auto analysis."""
+    sig = []
+    for dirpath, dirnames, filenames in os.walk(RESULTS_ROOT):
+        dirnames[:] = [d for d in dirnames if d not in _HVA_SKIP_DIRS]
+        for fn in filenames:
+            if fn.endswith((".csv", ".json")):
+                try:
+                    st = os.stat(os.path.join(dirpath, fn))
+                except OSError:
+                    continue
+                sig.append((dirpath, fn, st.st_mtime_ns, st.st_size))
+    return tuple(sorted(sig))
+
+
+def build_human_vs_auto() -> dict:
+    """Read-only human-tag vs automatic-check analysis; cached until a source file changes."""
+    sig = _hva_signature()
+    with _HVA_LOCK:
+        if _HVA_CACHE["sig"] == sig and _HVA_CACHE["payload"] is not None:
+            return _HVA_CACHE["payload"]
+    labels = {k: v.get("short_name", k) for k, v in hl.viewer_models_payload().get("models", {}).items()}
+    payload = human_vs_auto.analyse(build_data()["clips"], human_vs_auto.load_motion(), labels)
+    with _HVA_LOCK:
+        _HVA_CACHE["sig"], _HVA_CACHE["payload"] = sig, payload
+    return payload
+
+
 THUMB_DIR = ROOT / "results" / ".thumbs"
 THUMB_WIDTH = 480
 THUMB_SLOTS = threading.Semaphore(2)
@@ -1451,6 +1487,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/results":
                 # Read-only latency aggregates for the Results tab.
                 self._send_bytes(json.dumps(build_results()).encode(), "application/json")
+            elif path == "/api/human-vs-auto":
+                self._send_bytes(json.dumps(build_human_vs_auto()).encode(), "application/json")
             elif path == "/api/models":
                 # Model display metadata (labels, colors, order) from harness/models/*.json.
                 self._send_bytes(json.dumps(hl.viewer_models_payload()).encode(), "application/json")

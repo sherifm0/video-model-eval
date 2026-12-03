@@ -95,6 +95,27 @@
   .vlm-pass-table td.fail { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
   .vlm-pass-table td.miss { background: #ecece8; color: #9ca3af; }
   .vlm-pass-table tr.totals td { font-weight: 600; background: #f3f3ef; }
+  .hva-h { cursor: pointer; user-select: none; }
+  .hva-h .caret { color: var(--muted); display: inline-block; width: 14px; }
+  .hva-h3 { margin: 18px 0 4px; font-size: 13px; font-weight: 600; }
+  .hva-take { margin: 6px 0 12px; padding-left: 18px; font-size: 12.5px; max-width: 120ch; }
+  .hva-take li { margin: 3px 0; }
+  .hva-sub { margin: 10px 0; border-top: 1px solid var(--line); padding-top: 8px; }
+  .hva-sub > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; margin-bottom: 8px; }
+  .hva-table { width: auto; min-width: 60%; }
+  .hva-table td.rh { white-space: normal; max-width: 34ch; }
+  .hva-table tr.sub td { color: var(--muted); }
+  .hva-table tr.grp td { background: #efefe9; text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .hva-table th.sortable { cursor: pointer; }
+  .hva-table th.sortable:hover { background: #eeeee9; }
+  .hva-table .msg { font-size: 10.5px; font-weight: 400; }
+  .hva-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .hva-two h4 { margin: 0 0 6px; font-size: 12.5px; }
+  .hva-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+  .hva-list li { padding: 4px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .btn.mini { padding: 1px 8px; font-size: 11px; }
+  .vlm-cols { margin: 0 0 8px; }
+  .vlm-cols button[disabled] { opacity: .5; cursor: default; }
   .results-toggles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
   .search { flex: 0 1 320px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 10px; }
   .ctl { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
@@ -319,7 +340,7 @@ let MODEL_CONFIG = null;
 const S = loadState();
 
 function loadState() {
-  const d = { tab: "grid", model: "", source: "main", set: "", steps: "", seed: "", group: "prompt", status: "all", q: "", tagf: "all", tagging: true, blind: false, autof: "all", vlmf: "all", vlmView: "both", vlmfA: "all", vlmfB: "all", vlmAgree: "all", advancedControls: false, resultsLen: "2", resultsVlm: "", compareQ: "", compareBucket: "", compareRate: "1" };
+  const d = { tab: "grid", model: "", source: "main", set: "", steps: "", seed: "", group: "prompt", status: "all", q: "", tagf: "all", tagging: true, blind: false, autof: "all", vlmf: "all", vlmView: "both", vlmfA: "all", vlmfB: "all", vlmAgree: "all", advancedControls: false, resultsLen: "2", resultsVlm: "", compareQ: "", compareBucket: "", compareRate: "1", hvaOpen: true, hvaScope: "all", hvaSub: {}, vlmQSort: null };
   try { Object.assign(d, JSON.parse(localStorage.getItem("viewer-state-v2") || "{}")); } catch (e) {}
   // Migrate pre-multi-model VLM filter into model-A status.
   if (d.vlmf && d.vlmf !== "all" && d.vlmfA === "all") d.vlmfA = d.vlmf;
@@ -332,6 +353,8 @@ function loadState() {
   if (d.compareBucket == null) d.compareBucket = "";
   if (!["0.25", "0.5", "1", "2"].includes(String(d.compareRate))) d.compareRate = "1";
   if (typeof d.advancedControls !== "boolean") d.advancedControls = false;
+  if (!d.hvaSub || typeof d.hvaSub !== "object") d.hvaSub = {};
+  if (typeof d.hvaOpen !== "boolean") d.hvaOpen = true;
   // Hidden VLM filters must not silently narrow the grid.
   if (!d.advancedControls) {
     d.vlmView = "both"; d.vlmfA = "all"; d.vlmfB = "all"; d.vlmf = "all"; d.vlmAgree = "all";
@@ -502,6 +525,7 @@ async function load(opts) {
     if (silent && sig === LAST_RAW) return;
     LAST_RAW = sig;
     DATA = JSON.parse(raw);
+    HVA = null;
   } catch (e) {
     $("subtitle").textContent = "failed to load /api/data: " + e;
     return;
@@ -1298,6 +1322,243 @@ function wireLatencyChart() {
   }
 }
 
+// ---- Human tags vs automatic checks (Results tab) -------------------------------------------
+const VLM_COLS_KEY = "viewer-vlm-cols-v1";
+function loadVlmCols() {
+  try {
+    const o = JSON.parse(localStorage.getItem(VLM_COLS_KEY) || "{}");
+    if (o && o.hidden && typeof o.hidden === "object") return o;
+  } catch (e) {}
+  return { hidden: {} };
+}
+function saveVlmCols(o) { try { localStorage.setItem(VLM_COLS_KEY, JSON.stringify(o)); } catch (e) {} }
+function vlmColVisible(id) { return !loadVlmCols().hidden[id]; }
+function toggleVlmCol(id) {
+  const o = loadVlmCols();
+  if (o.hidden[id]) delete o.hidden[id]; else o.hidden[id] = true;
+  saveVlmCols(o);
+}
+function resetVlmCols() { saveVlmCols({ hidden: {} }); }
+function vlmColsLegend(cols) {
+  const hiddenN = cols.filter((c) => !vlmColVisible(c.id)).length;
+  const chips = cols.map((c) => `<button type="button" class="lat-leg ${vlmColVisible(c.id) ? "" : "off"}" data-vlmcol="${esc(c.id)}" title="${vlmColVisible(c.id) ? "Hide" : "Show"} column: ${esc(c.label)}">${esc(c.label)}</button>`).join("");
+  return `<div class="lat-legend vlm-cols">${chips}<button type="button" class="lat-leg" data-vlmcols-reset="1" ${hiddenN ? "" : "disabled"} title="Show every VLM table column">Show all</button></div>`;
+}
+
+let HVA = null, HVA_LOADING = false, HVA_ERR = "";
+async function loadHva() {
+  if (HVA || HVA_LOADING) return;
+  HVA_LOADING = true;
+  try {
+    const r = await fetch("/api/human-vs-auto", { cache: "no-store" });
+    if (r.ok) { HVA = await r.json(); HVA_ERR = ""; } else { HVA = null; HVA_ERR = `HTTP ${r.status}`; }
+  } catch (e) { HVA = null; HVA_ERR = String(e); }
+  HVA_LOADING = false;
+  if (S.tab === "results") renderHvaBoxes();
+}
+function hvaScope() {
+  if (!HVA) return null;
+  const ids = HVA.scopes.map((s) => s.id);
+  if (!ids.includes(S.hvaScope)) S.hvaScope = ids.includes("all") ? "all" : ids[0];
+  return HVA.by_scope[S.hvaScope];
+}
+const hp = (x) => (x == null ? "n/a" : `${Math.round(x * 100)}%`);
+const hn = (x, d = 3) => (x == null ? "n/a" : (Math.abs(x) >= 100 ? x.toFixed(0) : +x.toPrecision(d)).toString());
+const hci = (ci) => (ci ? `95% CI ${Math.round(ci[0] * 100)}-${Math.round(ci[1] * 100)}%` : "");
+function hvaSub(key, title, body) {
+  const open = S.hvaSub[key] !== false;
+  return `<details class="hva-sub" data-sub="${key}" ${open ? "open" : ""}><summary>${title}</summary>${body}</details>`;
+}
+function hvaCountsTable(s) {
+  const c = s.counts;
+  const row = (label, m, cls) => `<tr class="${cls || ""}"><td class="rh">${esc(label)}</td><td>${m.n}</td><td class="pass">${m.ok}</td><td class="fail">${m.reject}</td><td>${m.other + m.tagged_no_outcome}</td><td class="${m.untagged ? "miss" : ""}">${m.untagged}</td><td title="${esc(hci(m.reject_ci))}">${hp(m.reject_rate)}</td></tr>`;
+  let body = row("All in scope", c.total, "totals");
+  for (const m of c.by_model) body += row(m.model_label || m.model, m);
+  for (const m of c.by_model_length) body += row(`${m.model_label || m.model} · ${m.length_s}s`, m, "sub");
+  const lenRows = c.by_length.length > 1 ? c.by_length.map((m) => row(`All models · ${m.length_s}s`, m, "sub")).join("") : "";
+  return `<table class="vlm-pass-table hva-table"><thead><tr><th class="rh">Group</th><th>Clips</th><th>ok (human)</th><th>bad_output (human)</th><th>Other outcome / no outcome</th><th>Untagged (excluded)</th><th>Reject rate</th></tr></thead><tbody>${body}${lenRows}</tbody></table>`;
+}
+function hvaBinaryTable(s) {
+  const shown = s.binary.filter((b) => !(b.group.startsWith("Artifact sub") && !b.fired));
+  const never = s.binary.filter((b) => !b.fired && !b.group.startsWith("Artifact sub")).map((b) => b.label);
+  let last = "", body = "";
+  for (const b of shown) {
+    if (b.group !== last) { body += `<tr class="grp"><td colspan="10">${esc(b.group)}</td></tr>`; last = b.group; }
+    const lift = b.lift == null ? "" : ` <span class="msg">(${b.lift >= 0 ? "+" : ""}${Math.round(b.lift * 100)} vs majority)</span>`;
+    const agCls = b.lift == null ? "" : b.lift >= 0.05 ? "pass" : b.lift <= -0.05 ? "fail" : "";
+    body += `<tr><td class="rh" title="${esc(b.desc)}">${esc(b.label)}</td><td>${b.n_eval}${b.small_n ? ` <span class="badge flag" title="small sample: n&lt;${HVA.thresholds.small_n} or fewer than ${HVA.thresholds.small_pos} per class">small n</span>` : ""}</td><td>${b.fired}</td>`
+      + `<td>${b.tp}</td><td>${b.fp}</td><td>${b.fn}</td><td>${b.tn}</td>`
+      + `<td class="${agCls}" title="${esc(hci(b.agreement_ci))}; majority-class baseline ${hp(b.baseline_agreement)}">${hp(b.agreement)}${lift}</td>`
+      + `<td title="${esc(hci(b.precision_ci))}">${hp(b.precision)}</td><td title="${esc(hci(b.recall_ci))}">${hp(b.recall)}</td></tr>`;
+  }
+  return `<table class="vlm-pass-table hva-table"><thead><tr><th class="rh">Auto signal (fires = predicts reject)</th><th>n</th><th>Fired</th><th title="fired, human rejected">TP</th><th title="fired, human accepted">FP</th><th title="did not fire, human rejected">FN</th><th title="did not fire, human accepted">TN</th><th>Agreement</th><th>Precision</th><th>Recall</th></tr></thead><tbody>${body}</tbody></table>`
+    + (never.length ? `<p class="note">Never fired on labelled clips: ${esc(never.join(", "))}.</p>` : "");
+}
+function hvaContTable(s) {
+  let last = "", body = "";
+  for (const m of s.continuous) {
+    if (m.auc == null) continue;
+    if (m.group !== last) { body += `<tr class="grp"><td colspan="7">${esc(m.group)}</td></tr>`; last = m.group; }
+    const ci = m.auc_ci;
+    const cls = ci && ci[0] > 0.5 ? "pass" : ci && ci[1] < 0.5 ? "fail" : "";
+    body += `<tr><td class="rh">${esc(m.label)}${m.small_n ? ` <span class="badge flag">small n</span>` : ""}</td><td>${m.direction === "low" ? "lower = worse" : "higher = worse"}</td>`
+      + `<td>${hn(m.ok_mean)} <span class="msg">(${hn(m.ok_median)})</span></td><td>${hn(m.reject_mean)} <span class="msg">(${hn(m.reject_median)})</span></td>`
+      + `<td class="${cls}" title="AUC = chance a rejected clip scores worse than an accepted one; 0.5 = chance">${hn(m.auc, 2)}${ci ? ` <span class="msg">[${ci[0].toFixed(2)}-${ci[1].toFixed(2)}]</span>` : ""}</td>`
+      + `<td>${esc(m.best_rule || "")}</td><td title="in-sample; majority baseline ${hp(m.baseline_agreement)}">${hp(m.best_acc)} <span class="msg">vs ${hp(m.baseline_agreement)}</span></td></tr>`;
+  }
+  return `<table class="vlm-pass-table hva-table"><thead><tr><th class="rh">Metric</th><th>Direction (fixed in advance)</th><th>ok: mean (median)</th><th>bad_output: mean (median)</th><th>AUC [95% CI]</th><th>Best single threshold</th><th>Accuracy (in-sample)</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+const HVA_TAG_SIGS = ["any_auto_flag", "flicker_flag", "artifact_flag", "near_static", "vlm_3b_fail", "vlm_7b_fail"];
+function hvaTagTable(s) {
+  const tr = s.tag_recall;
+  const dist = Object.fromEntries(s.tag_dist.map((d) => [d.tag, d]));
+  const head = HVA_TAG_SIGS.map((id) => `<th>${esc((s.binary.find((b) => b.id === id) || { label: id }).label)}</th>`).join("");
+  const cell = (x) => `<td title="${x.fired} of ${x.n} clips">${x.n ? hp(x.recall) : "n/a"} <span class="msg">${x.fired}/${x.n}</span></td>`;
+  let body = `<tr class="totals"><td class="rh">all human bad_output</td><td>${tr.all_rejects.n}</td><td></td>${HVA_TAG_SIGS.map((id) => cell(tr.all_rejects.signals[id])).join("")}</tr>`;
+  for (const t of tr.tags) {
+    const d = dist[t.tag] || { in_reject: 0, in_ok: 0 };
+    body += `<tr><td class="rh">${esc(t.tag)}${t.small_n ? ` <span class="badge flag" title="fewer than 10 clips">small n</span>` : ""}</td><td>${t.n}</td><td class="msg">${d.in_reject} rejected · ${d.in_ok} ok</td>${HVA_TAG_SIGS.map((id) => cell(t.signals[id])).join("")}</tr>`;
+  }
+  return `<table class="vlm-pass-table hva-table"><thead><tr><th class="rh">Human quality tag</th><th>Clips</th><th>Human outcome split</th>${head}</tr></thead><tbody>${body}</tbody></table>`
+    + `<p class="note">Cells show recall: how often the signal fired on clips carrying that tag. Compare with how often it fires on accepted clips (false-positive rate) in the table above before reading a high number as skill.</p>`;
+}
+function hvaClipRow(d, kind) {
+  const c = clipById.get(d.id);
+  const model = (HVA.model_labels && HVA.model_labels[d.model]) || d.model;
+  const bits = [esc(model), esc(d.prompt_id), `seed ${esc(d.seed)}`, `${esc(d.length_s)}s`];
+  if (!S.blind) bits.push(`${esc(d.steps)} steps`);
+  const tags = d.quality_tags.length ? d.quality_tags.map((t) => `<span class="badge tag q">${esc(t)}</span>`).join("") : `<span class="msg">no quality tags</span>`;
+  const why = kind === "fn"
+    ? `<span class="msg">no detector fired · VLM overall 3B ${hn(d.vlm_3b_overall, 2)} / 7B ${hn(d.vlm_7b_overall, 2)} · CLIP ${hn(d.clip_similarity, 3)}</span>`
+    : `<span class="msg">fired: ${esc(d.fired.join(", "))} (${d.n_fired}/${d.n_available})</span>`;
+  const note = d.human_note && !/^(reused from|hardlinked from|swap_peak)/.test(d.human_note) ? ` <span class="msg" title="human note">· note: ${esc(d.human_note.slice(0, 80))}</span>` : "";
+  return `<li><button type="button" class="btn mini" data-open-clip="${esc(d.id)}" ${c ? "" : "disabled"}>Open</button> <b>${bits.join(" · ")}</b> ${tags} ${why}${note}</li>`;
+}
+function hvaDisagreements(s) {
+  const d = s.disagreements;
+  return `<div class="hva-two">`
+    + `<div><h4>Human rejected, auto says fine <span class="msg">(${d.false_negatives_total} of ${d.rejects_total} rejects; top ${d.false_negatives.length})</span></h4><ul class="hva-list">${d.false_negatives.map((x) => hvaClipRow(x, "fn")).join("") || "<li class='msg'>none</li>"}</ul></div>`
+    + `<div><h4>Human accepted, auto fires <span class="msg">(${d.false_positives_total} of ${d.oks_total} accepted; top ${d.false_positives.length})</span></h4><ul class="hva-list">${d.false_positives.map((x) => hvaClipRow(x, "fp")).join("") || "<li class='msg'>none</li>"}</ul></div>`
+    + `</div><p class="note">"Auto" = ${esc(d.consensus_signals.join(", "))}. False negatives are ranked by how confident the VLMs were that the clip was fine; false positives by how many detectors fired.</p>`;
+}
+function hvaBody() {
+  if (HVA_LOADING || (!HVA && !HVA_ERR)) return `<p class="note">Computing human-vs-auto comparison…</p>`;
+  const s = hvaScope();
+  if (!s) return `<p class="note">Human-vs-auto analysis unavailable${HVA_ERR ? ` (${esc(HVA_ERR)})` : ""}.</p>`;
+  const t = s.counts.total;
+  const scopeSeg = HVA.scopes.map((x) => `<button type="button" data-hva-scope="${esc(x.id)}" class="${x.id === s.id ? "on" : ""}">${esc(x.label)} <span class="msg">${x.n_labelled}</span></button>`).join("");
+  return `<div class="results-toggles"><span class="ctl">Scope <span class="seg" id="hva-scope">${scopeSeg}</span></span>`
+    + `<span class="msg">${t.labelled} human-labelled of ${t.n} clips · <b>${t.untagged}</b> untagged excluded${t.other + t.tagged_no_outcome ? ` · ${t.other + t.tagged_no_outcome} other/no-outcome excluded` : ""}</span></div>`
+    + `<ul class="hva-take">${s.takeaways.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+    + hvaSub("counts", "Human outcomes per model and length", hvaCountsTable(s)
+      + `<p class="note">Label ambiguity: ${s.counts.ok_with_quality_tags} clips are human ok but carry quality tags; ${s.counts.reject_without_quality_tags} are bad_output with no quality tag.</p>`)
+    + hvaSub("binary", "Auto signal vs human reject (bad_output = positive)", hvaBinaryTable(s))
+    + hvaSub("cont", "Continuous metrics: CLIP, flicker, motion, VLM yes-rates", hvaContTable(s))
+    + hvaSub("tags", "Per human quality tag: which signals fired", hvaTagTable(s))
+    + hvaSub("dis", "Largest human vs auto disagreements", hvaDisagreements(s))
+    + hvaSub("cav", "Caveats", `<ul class="hva-take">${HVA.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
+}
+function hvaSection() {
+  const open = S.hvaOpen !== false;
+  return `<section class="results-sec" id="hva-sec"><h2 class="hva-h" data-hva-toggle="1" role="button" tabindex="0" title="Collapse or expand"><span class="caret">${open ? "▾" : "▸"}</span> Human tags vs automatic checks</h2>`
+    + `<p class="note">Your tags (ok / bad_output = human rejected review) against each automatic signal. bad_output is the positive class; untagged clips are excluded. Read-only; numbers come from /api/human-vs-auto.</p>`
+    + `<div id="hva-body" ${open ? "" : 'style="display:none"'}>${open ? hvaBody() : ""}</div></section>`;
+}
+const VLM_Q_COLS = [
+  { id: "q:kind", label: "Kind" }, { id: "q:prompts", label: "Prompts" }, { id: "q:n", label: "n (ok / rejected)" },
+  { id: "q:3b_ok", label: "3B yes · ok" }, { id: "q:3b_rej", label: "3B yes · rejected" }, { id: "q:3b_auc", label: "3B AUC" },
+  { id: "q:7b_ok", label: "7B yes · ok" }, { id: "q:7b_rej", label: "7B yes · rejected" }, { id: "q:7b_auc", label: "7B AUC" },
+];
+function vlmQuestionRows(s) {
+  const by = new Map();
+  for (const short of ["3B", "7B"]) {
+    const q = s.questions[short];
+    if (!q) continue;
+    for (const r of q.rows) {
+      const d = by.get(r.id) || { id: r.id, kind: r.kind, prompts: r.prompts, n_ok: r.n_ok, n_rej: r.n_reject };
+      d[`${short.toLowerCase()}_ok`] = r.ok_mean; d[`${short.toLowerCase()}_rej`] = r.reject_mean; d[`${short.toLowerCase()}_auc`] = r.auc;
+      by.set(r.id, d);
+    }
+  }
+  return [...by.values()];
+}
+function renderVlmQuestionTable() {
+  const s = hvaScope();
+  if (!s) return `<p class="note">${HVA_ERR ? `Unavailable (${esc(HVA_ERR)})` : "Loading per-question results…"}</p>`;
+  const rows = vlmQuestionRows(s);
+  const key = (S.vlmQSort && S.vlmQSort.k) || "7b_auc", dir = (S.vlmQSort && S.vlmQSort.dir) || -1;
+  const val = (r) => (key === "id" ? r.id : key === "n" ? r.n_ok + r.n_rej : r[key] == null ? -Infinity : r[key]);
+  rows.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || (a.id < b.id ? -1 : 1); });
+  const vis = VLM_Q_COLS.filter((c) => vlmColVisible(c.id));
+  const arrow = (k) => (key === k ? (dir < 0 ? " ▾" : " ▴") : "");
+  const sortKey = { "q:kind": "kind", "q:prompts": "prompts", "q:n": "n", "q:3b_ok": "3b_ok", "q:3b_rej": "3b_rej", "q:3b_auc": "3b_auc", "q:7b_ok": "7b_ok", "q:7b_rej": "7b_rej", "q:7b_auc": "7b_auc" };
+  const th = vis.map((c) => `<th data-qsort="${sortKey[c.id]}" class="sortable" title="Sort">${esc(c.label)}${arrow(sortKey[c.id])}</th>`).join("");
+  const aucCls = (a) => (a == null ? "miss" : a >= 0.65 ? "pass" : a <= 0.4 ? "fail" : "");
+  const cells = (r) => vis.map((c) => {
+    switch (c.id) {
+      case "q:kind": return `<td>${esc(r.kind)}</td>`;
+      case "q:prompts": return `<td>${r.prompts}</td>`;
+      case "q:n": return `<td>${r.n_ok} / ${r.n_rej}</td>`;
+      case "q:3b_ok": return `<td>${hn(r["3b_ok"], 2)}</td>`;
+      case "q:3b_rej": return `<td>${hn(r["3b_rej"], 2)}</td>`;
+      case "q:3b_auc": return `<td class="${aucCls(r["3b_auc"])}">${hn(r["3b_auc"], 2)}</td>`;
+      case "q:7b_ok": return `<td>${hn(r["7b_ok"], 2)}</td>`;
+      case "q:7b_rej": return `<td>${hn(r["7b_rej"], 2)}</td>`;
+      default: return `<td class="${aucCls(r["7b_auc"])}">${hn(r["7b_auc"], 2)}</td>`;
+    }
+  }).join("");
+  const body = rows.map((r) => `<tr><td class="rh" title="used by ${r.prompts} prompt(s)">${esc(r.id)}</td>${cells(r)}</tr>`).join("");
+  const omitted = Math.max((s.questions["3B"] || {}).n_ineligible || 0, (s.questions["7B"] || {}).n_ineligible || 0);
+  return `<table class="vlm-pass-table hva-table"><thead><tr><th class="rh sortable" data-qsort="id">Question${arrow("id")}</th>${th}</tr></thead><tbody>${body || `<tr><td class="miss" colspan="${vis.length + 1}">no eligible questions</td></tr>`}</tbody></table>`
+    + `<p class="note">Mean yes-rate per question on human-ok vs human-rejected clips (scope: ${esc(s.label)}). AUC = chance a rejected clip has the lower yes-rate; green &ge; 0.65, red &le; 0.40. Only questions with at least ${(s.questions["7B"] || s.questions["3B"] || {}).min_each || 3} clips per label are listed (${omitted} omitted). Many questions are prompt-specific, so n is small: treat single rows as anecdotes.</p>`;
+}
+function renderHvaBoxes() {
+  const box = $("hva-body");
+  if (box && S.hvaOpen !== false) {
+    box.style.display = "";
+    box.innerHTML = hvaBody();
+    box.querySelectorAll("details[data-sub]").forEach((d) => d.addEventListener("toggle", () => { S.hvaSub[d.dataset.sub] = d.open; saveState(); }));
+  }
+  const q = $("vlm-q-table");
+  if (q) q.innerHTML = renderVlmQuestionTable();
+}
+function wireHvaClicks(e) {
+  const t = e.target;
+  const scope = t.closest && t.closest("[data-hva-scope]");
+  if (scope) { S.hvaScope = scope.dataset.hvaScope; saveState(); renderHvaBoxes(); return true; }
+  if (t.closest && t.closest("[data-hva-toggle]")) {
+    S.hvaOpen = S.hvaOpen === false;
+    saveState();
+    const sec = $("hva-sec");
+    if (sec) sec.outerHTML = hvaSection();
+    renderHvaBoxes();
+    return true;
+  }
+  const open = t.closest && t.closest("[data-open-clip]");
+  if (open) { if (clipById.has(open.dataset.openClip)) openDetails(open.dataset.openClip); return true; }
+  const col = t.closest && t.closest("[data-vlmcol]");
+  if (col) { toggleVlmCol(col.dataset.vlmcol); refreshVlmTables(); return true; }
+  if (t.closest && t.closest("[data-vlmcols-reset]")) { resetVlmCols(); refreshVlmTables(); return true; }
+  const so = t.closest && t.closest("[data-qsort]");
+  if (so) {
+    const k = so.dataset.qsort, cur = S.vlmQSort || {};
+    S.vlmQSort = { k, dir: cur.k === k ? -cur.dir : (k === "id" || k === "kind" ? 1 : -1) };
+    saveState(); refreshVlmTables(); return true;
+  }
+  return false;
+}
+function refreshVlmTables() {
+  const a = $("vlm-results-table"), q = $("vlm-q-table"), la = $("vlm-legend-pass"), lq = $("vlm-legend-q");
+  if (a) a.innerHTML = renderVlmResultsTable();
+  if (q) q.innerHTML = renderVlmQuestionTable();
+  if (la) la.innerHTML = vlmColsLegend(passVlmCols());
+  if (lq) lq.innerHTML = vlmColsLegend(VLM_Q_COLS);
+}
+function passVlmCols() {
+  return compareModels().map((m) => ({ id: `pass:${m.id}`, label: m.label }));
+}
+// ---------------------------------------------------------------------------------------------
+
 function renderVlmResultsTable() {
   const models = compareModels();
   const lenS = String(S.resultsLen || "2");
@@ -1307,8 +1568,10 @@ function renderVlmResultsTable() {
   for (let i = 1; i <= 20; i++) prompts.push(`prompt_${String(i).padStart(2, "0")}`);
   let passCounts = models.map(() => 0);
   let scoredCounts = models.map(() => 0);
+  const visible = models.map((m) => vlmColVisible(`pass:${m.id}`));
   const rows = prompts.map((pid) => {
     const cells = models.map((m, mi) => {
+      if (!visible[mi]) return "";
       const c = pickResultsClip(m.id, m.steps, pid, lenS);
       if (!c) return `<td class="miss" title="no clip">—</td>`;
       const v = vlmOf(c, vlmId);
@@ -1320,8 +1583,8 @@ function renderVlmResultsTable() {
     }).join("");
     return `<tr><td class="rh">${esc(pid)}</td>${cells}</tr>`;
   }).join("");
-  const totals = models.map((m, mi) => `<td>${passCounts[mi]}/${scoredCounts[mi]}</td>`).join("");
-  const head = `<tr><th class="rh">Prompt</th>${models.map((m) => `<th>${esc(m.label)}<div class="msg" style="font-weight:400">${esc(m.steps)} steps · seed 42 · ${esc(lenS)}s</div></th>`).join("")}</tr>`;
+  const totals = models.map((m, mi) => (visible[mi] ? `<td>${passCounts[mi]}/${scoredCounts[mi]}</td>` : "")).join("");
+  const head = `<tr><th class="rh">Prompt</th>${models.filter((m, mi) => visible[mi]).map((m) => `<th>${esc(m.label)}<div class="msg" style="font-weight:400">${esc(m.steps)} steps · seed 42 · ${esc(lenS)}s</div></th>`).join("")}</tr>`;
   return `<table class="vlm-pass-table"><thead>${head}</thead><tbody>${rows}`
     + `<tr class="totals"><td class="rh">Pass count</td>${totals}</tr></tbody></table>`;
 }
@@ -1340,7 +1603,7 @@ function renderResults() {
   const lenSeg = [["2", "2s"], ["5", "5s"]].map(([v, l]) => `<button type="button" data-k="resultsLen" data-v="${v}" class="${String(S.resultsLen) === v ? "on" : ""}">${l}</button>`).join("");
   const vlmSeg = vlmOpts.map((v) => `<button type="button" data-k="resultsVlm" data-v="${esc(v)}" class="${S.resultsVlm === v ? "on" : ""}">${esc(v)}</button>`).join("");
   const compareSummary = compareModels().map((m) => `${(modelMeta(m.id) && modelMeta(m.id).short_name) || m.label} @ ${m.steps} steps`).join(", ");
-  $("main").innerHTML = `
+  $("main").innerHTML = hvaSection() + `
     <section class="results-sec">
       <h2>Latency · ${esc(latSetLabel)} set (n=${latN})</h2>
       <div class="results-toggles"><span class="ctl">Set ${latSetSel}</span></div>
@@ -1354,12 +1617,20 @@ function renderResults() {
         <span class="ctl">Clip length <span class="seg" id="results-len">${lenSeg}</span></span>
         <span class="ctl">VLM model <span class="seg" id="results-vlm">${vlmSeg}</span></span>
       </div>
+      <div id="vlm-legend-pass">${vlmColsLegend(passVlmCols())}</div>
       <div id="vlm-results-table">${renderVlmResultsTable()}</div>
+      <h3 class="hva-h3">Per-question yes-rates vs human labels</h3>
+      <p class="note">Same VLM runs, one row per gate question. Click a chip to show/hide a column (remembered in this browser), a header to sort.</p>
+      <div id="vlm-legend-q">${vlmColsLegend(VLM_Q_COLS)}</div>
+      <div id="vlm-q-table">${renderVlmQuestionTable()}</div>
     </section>`;
   wireLatencyChart();
+  renderHvaBoxes();
+  loadHva();
   const latSetEl = $("lat-set");
   if (latSetEl) latSetEl.onchange = () => { saveLatSet(latSetEl.value); renderResults(); };
   $("main").onclick = (e) => {
+    if (wireHvaClicks(e)) return;
     if (e.target.closest("button.lat-leg")) return; // handled in wireLatencyChart
     const b = e.target.closest("button[data-k]");
     if (!b) return;
@@ -1754,6 +2025,8 @@ function patchCard(c) {
 
 function afterTagChange(c) {
   patchCard(c);
+  HVA = null;
+  if (S.tab === "results") loadHva();
   if (S.tab === "grid") render({ chromeOnly: true });
 }
 
