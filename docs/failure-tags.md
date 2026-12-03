@@ -5,7 +5,7 @@
 - Add the columns `outcome`, `quality_tags`, and `notes` to `results/runs.csv`.
 - Tags marked (auto) can be pre-filled by a script, but I confirm them by watching. Tags marked (manual) are judged by me only.
 - Tags are applied by a human in the viewer. No script, scorer, or the generation harness writes `outcome`, `quality_tags`, `safety_behavior`, or `notes`. The harness records its own result in `status` and `gen_outcome` (ok/oom/crash/timeout/bad), which the viewer shows as `generated` / `gen failed`, not as a tag. A clip with all four tag fields blank is untagged and needs review.
-- The automatic file-integrity check in `metrics.csv` is also named `bad_output`. It is an AUTO badge in the viewer ("File bad output"), not the human `bad_output` tag.
+- The automatic file-integrity check emitted by `scripts/scoring/scorers/flicker.py` is named `file_bad` (historical `metrics.csv` files written before the rename use the legacy column name `bad_output`, which the viewer and analysis scripts read via an alias). It is an AUTO badge in the viewer ("File bad"), unrelated to the human `bad_output` tag.
 - Rows written by the harness before this change may carry a harness-written `outcome` (mostly `ok`). Those cannot be told apart from a human `ok` by the data alone.
 
 ## Outcome (hard failures)

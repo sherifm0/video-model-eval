@@ -402,7 +402,7 @@ let LAST_SHOWN = [];
 let CUR = null;
 
 function rnd(c) { if (!shuffleKey.has(c.id)) shuffleKey.set(c.id, Math.random()); return shuffleKey.get(c.id); }
-const AUTO_LABELS = { bad_output: "File bad output", flicker: "Flicker", artifact: "Artifact" };
+const AUTO_LABELS = { file_bad: "File bad", flicker: "Flicker", artifact: "Artifact" };
 function autoNames(c) { return c.auto ? c.auto.flags.map((f) => f.name) : []; }
 function autoMatch(c, f) {
   if (f === "all") return true;
@@ -1836,7 +1836,7 @@ function autoBadges(c) {
   }
   return c.auto.flags.map((f) => {
     const why = f.reasons.length ? `: ${f.reasons.join(", ")}` : "";
-    return `<span class="badge auto" title="automatic check fired (not a human judgment, not a tag): ${esc(f.name + why)}${f.name === "bad_output" ? " (file-integrity check; unrelated to the human bad_output review tag)" : ""}"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + why)}</span>`;
+    return `<span class="badge auto" title="automatic check fired (not a human judgment, not a tag): ${esc(f.name + why)}${(f.name === "file_bad" || f.name === "bad_output") ? " (file-integrity check; unrelated to the human bad_output review tag)" : ""}"><b>AUTO</b>${esc(f.name.replace(/_/g, " ") + why)}</span>`;
   }).join("");
 }
 

@@ -157,10 +157,15 @@ def _auto_m(c):
     return (a or {}).get("metrics") if a else None
 
 
-def _flag_fn(key):
+def _flag_fn(*keys):
     def fn(ctx):
         m = _auto_m(ctx["clip"])
-        return None if m is None else _bool(m.get(key))
+        if m is None:
+            return None
+        for k in keys:
+            if k in m and m.get(k) not in (None, ""):
+                return _bool(m.get(k))
+        return None
     return fn
 
 
@@ -200,7 +205,7 @@ def _both_vlm(ctx):
 BINARY_SIGNALS = [
     # id, label, group, description, fn
     ("any_auto_flag", "Any auto flag (viewer AUTO badges)", "Auto flags", "flicker / artifact / file bad output badge shown in the viewer", _any_flag),
-    ("file_integrity", "File integrity (metrics bad_output)", "Auto flags", "empty, corrupt or unplayable file; NOT the human bad_output tag", _flag_fn("bad_output")),
+    ("file_integrity", "File integrity (metrics file_bad)", "Auto flags", "empty, corrupt or unplayable file (file_bad, legacy CSV alias bad_output); NOT the human bad_output tag", _flag_fn("file_bad", "bad_output")),
     ("flicker_flag", "Flicker flag", "Auto flags", "frame-to-frame brightness jumps (metrics.csv flicker_flag)", _flag_fn("flicker_flag")),
     ("artifact_flag", "Artifact flag", "Auto flags", "stripe / noise / chroma-block detector", _flag_fn("artifact_flag")),
     ("stripe_flag", "  stripe check", "Artifact sub-checks", "", _flag_fn("stripe_flag")),

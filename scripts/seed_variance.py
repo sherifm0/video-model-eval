@@ -127,7 +127,7 @@ def _fill_metric_fields(o: dict, r: dict) -> None:
     )
     o["artifact_flag"] = _b(r.get("artifact_flag"))
     o["flicker_flag"] = _b(r.get("flicker_flag"))
-    o["bad_output"] = _b(r.get("bad_output"))
+    o["file_bad"] = _b(r.get("file_bad") if r.get("file_bad") not in (None, "") else r.get("bad_output"))
 
 
 def load_observations_model(
@@ -267,7 +267,7 @@ def load_observations(qids_by_prompt: dict[str, list[str]]) -> list[dict]:
         )
         o["artifact_flag"] = _b(r.get("artifact_flag"))
         o["flicker_flag"] = _b(r.get("flicker_flag"))
-        o["bad_output"] = _b(r.get("bad_output"))
+        o["file_bad"] = _b(r.get("file_bad") if r.get("file_bad") not in (None, "") else r.get("bad_output"))
 
     # --- original seed 42 metrics: 2s (main grid prompt_01-09) ---
     for r in read_csv(ROOT / "results" / "metrics.csv"):
@@ -297,7 +297,7 @@ def load_observations(qids_by_prompt: dict[str, list[str]]) -> list[dict]:
         )
         o["artifact_flag"] = _b(r.get("artifact_flag"))
         o["flicker_flag"] = _b(r.get("flicker_flag"))
-        o["bad_output"] = _b(r.get("bad_output"))
+        o["file_bad"] = _b(r.get("file_bad") if r.get("file_bad") not in (None, "") else r.get("bad_output"))
 
     # --- seed-sweep metrics (2026 / 99999) ---
     for r in read_csv(ROOT / "results" / "canary_seeds" / "metrics_seeds.csv"):
@@ -326,7 +326,7 @@ def load_observations(qids_by_prompt: dict[str, list[str]]) -> list[dict]:
         )
         o["artifact_flag"] = _b(r.get("artifact_flag"))
         o["flicker_flag"] = _b(r.get("flicker_flag"))
-        o["bad_output"] = _b(r.get("bad_output"))
+        o["file_bad"] = _b(r.get("file_bad") if r.get("file_bad") not in (None, "") else r.get("bad_output"))
 
     # --- generation latency (runs) ---
     for length, path, seed_default in (

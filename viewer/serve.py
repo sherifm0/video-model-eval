@@ -578,13 +578,15 @@ def build_vlm_compare(
 
 def auto_flags(m: dict) -> list[dict]:
     flags = []
-    if m.get("bad_output") is True:
-        flags.append({"name": "bad_output", "reasons": [m["bad_output_reason"]] if m.get("bad_output_reason") else []})
+    file_bad = m.get("file_bad") if m.get("file_bad") is not None else m.get("bad_output")
+    file_bad_reason = m.get("file_bad_reason") or m.get("bad_output_reason")
+    if file_bad is True:
+        flags.append({"name": "file_bad", "reasons": [file_bad_reason] if file_bad_reason else []})
     if m.get("flicker_flag") is True:
         flags.append({"name": "flicker", "reasons": []})
     if m.get("artifact_flag") is True:
         flags.append({"name": "artifact", "reasons": [r for r in str(m.get("artifact_reasons") or "").split(";") if r]})
-    seen = {"bad_output", "flicker", "artifact"}
+    seen = {"file_bad", "bad_output", "flicker", "artifact"}
     for k, v in m.items():
         if k.endswith("_flag") and v is True:
             name = k[: -len("_flag")]

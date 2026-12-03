@@ -211,8 +211,8 @@ def score_flicker(
         "frame_count": 0,
         "width": 0,
         "height": 0,
-        "bad_output": False,
-        "bad_output_reason": "",
+        "file_bad": False,
+        "file_bad_reason": "",
         "flicker_mean": None,
         "flicker_max": None,
         "flicker_mad_z": None,
@@ -242,8 +242,8 @@ def score_flicker(
     out["height"] = height
 
     if reasons:
-        out["bad_output"] = True
-        out["bad_output_reason"] = ";".join(reasons)
+        out["file_bad"] = True
+        out["file_bad_reason"] = ";".join(reasons)
         if return_frames:
             out["_frames"] = frames
         return out
