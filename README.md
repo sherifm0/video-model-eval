@@ -14,7 +14,9 @@ Across **116 deduplicated labeled LTX clips** (58 LTX-2.3 q8, 58 LTX-2.5 q8; 20-
 
 Across all 116 clips, **automatic checks alone are not safe to ship as a standalone pass/fail gate**: the strongest binary judge (**Qwen2.5-VL 7B fails**) reached **66% agreement** with human labels vs a **56% majority-class baseline** (69% precision, 39% recall; `core` yes-rate ROC-AUC `0.69`, 95% CI `0.59–0.79`), and **27% of human-rejected clips (14/51) triggered none of the 6 independent automatic detectors**. See [`results/SUMMARY.md`](results/SUMMARY.md) for the full headline tables.
 
-> **TODO:** Add a viewer screenshot or short GIF here (`docs/media/viewer.gif`) showing the blind review grid, AUTO badges, VLM 3B/7B gates, and the Human-vs-Auto Results tab.
+![Viewer demo](docs/viewer-demo.gif)
+
+*Local review viewer: blind tagging grid, AUTO check badges, VLM 3B/7B gates, and the Results tab.*
 
 ---
 
