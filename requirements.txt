@@ -1,0 +1,42 @@
+# video-model-eval — pinned Python dependencies
+#
+# Tested environment:
+#   - OS / Hardware : macOS 26.5 on Apple Silicon (arm64, 24 GB unified memory)
+#   - Python        : 3.12.10
+#   - System tools  : ffmpeg / ffprobe (on PATH)
+#   - Serve backend : rapid-mlx==1.0.5 (for ltx-2.5-mlx-q8 and wan2.2-ti2v-5b-q8)
+#   - Optional CLI  : ltx-2-mlx in a separate venv (ltx-core-mlx==0.18.0,
+#                     ltx-pipelines-mlx==0.18.0, mlx==0.32.2) for ltx-2.3-mlx-q8;
+#                     point LTX_2_MLX_BIN=/path/to/ltx-2-mlx (see setup/README.md).
+#   - Viewer        : viewer/serve.py uses Python stdlib http.server only (no extra deps).
+#
+# Model weights are NOT redistributed in this repository; pull them directly via
+# `rapid-mlx pull <alias>` or Hugging Face under their respective upstream licenses
+# (see README.md "Model Weights & Licenses").
+
+# --- Generation backend (Rapid-MLX serve) ---
+rapid-mlx==1.0.5
+mlx==0.32.4
+mlx-metal==0.32.4
+
+# --- Automatic scoring: CLIP, flicker/chroma, optical-flow motion, VLM judge ---
+mlx-vlm==0.7.2
+mlx-lm==0.31.3
+torch==2.15.0
+torchvision==0.29.2
+open_clip_torch==4.2.2
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+pillow==12.3.0
+scipy==1.18.1
+transformers==5.15.1
+huggingface_hub==1.33.0
+safetensors==0.8.0
+timm==1.0.31
+ftfy==6.3.1
+regex==2026.11.19
+
+# --- Harness / HTTP / utilities ---
+requests==2.34.2
+httpx==0.28.1
+tqdm==4.70.1
