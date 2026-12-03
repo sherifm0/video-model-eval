@@ -433,6 +433,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-csv", default=str(OUT_CSV))
     ap.add_argument("--out-md", default=str(OUT_MD))
     args = ap.parse_args(argv)
+    try:
+        import scorers
+    except ImportError:
+        scorers = None
+    if scorers is None or scorers.score_motion is None:
+        print("motion scorer unavailable: scripts/scoring/scorers/motion.py is not shipped in this repo.", file=sys.stderr)
+        return 2
     OUT_CSV = Path(args.out_csv)
     OUT_MD = Path(args.out_md)
 

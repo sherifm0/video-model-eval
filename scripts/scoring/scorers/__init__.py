@@ -24,7 +24,10 @@ from .frames import (
     read_indexed_frames,
     video_frame_count,
 )
-from .motion import score_motion
+try:  # motion.py is not tracked in git; a fresh clone runs without the motion scorer.
+    from .motion import score_motion
+except ImportError:
+    score_motion = None
 from .vlm import VlmEngine, load_question_bank, parse_yes_no, resolve_questions, score_vlm
 
 
@@ -87,7 +90,9 @@ def build_registry(config_path: Path | None = None) -> dict[str, ScorerSpec]:
             fn=score_flicker,
             default_kwargs={},
         ),
-        "motion": ScorerSpec(
+    }
+    if score_motion is not None:
+        reg["motion"] = ScorerSpec(
             name="motion",
             kind="motion",
             description="CPU Farneback optical flow magnitude, global/local split, jerk, warp error",
@@ -95,8 +100,7 @@ def build_registry(config_path: Path | None = None) -> dict[str, ScorerSpec]:
             heavy_memory=False,
             fn=score_motion,
             default_kwargs={},
-        ),
-    }
+        )
 
     for key in vlm_models:
         try:
@@ -135,6 +139,8 @@ def get_scorer(name: str, config_path: Path | None = None) -> ScorerSpec:
     reg = build_registry(config_path)
     key = name.strip().lower()
     if key not in reg:
+        if key == "motion" and score_motion is None:
+            raise KeyError("Scorer 'motion' is unavailable: scripts/scoring/scorers/motion.py is not shipped in this repo.")
         raise KeyError(f"Unknown scorer {name!r}. Available: {list(reg.keys())}")
     return reg[key]
 

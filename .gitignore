@@ -78,3 +78,6 @@ results/.thumbs/
 
 # Wan-inclusive human-vs-auto analysis (local only; LTX report is tracked)
 results/analysis/human_vs_auto_all_models.md
+
+# Motion scorer is not shipped for now (guarded imports in scripts/scoring/)
+scripts/scoring/scorers/motion.py

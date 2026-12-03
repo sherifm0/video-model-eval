@@ -11,11 +11,11 @@ Examples:
   # Score one arbitrary video with VLM 3B or 7B two-stage pass gate
   python scripts/scoring/score.py --check vlm3b --video /path/to/any.mp4 --prompt "a dog running on a beach"
 
-  # Score a directory of mp4s with motion + flicker and persistent content-hash cache
-  python scripts/scoring/score.py --check flicker,motion --dir /tmp/clips --cache /tmp/cache.jsonl --out /tmp/scores.csv
+  # Score a directory of mp4s with flicker and persistent content-hash cache
+  python scripts/scoring/score.py --check flicker --dir /tmp/clips --cache /tmp/cache.jsonl --out /tmp/scores.csv
 
   # Score clips discovered from any runs.csv without touching original outputs
-  python scripts/scoring/score.py --check clip,motion --runs-csv results/ltx-2.5-mlx-q8/canary_2s/runs.csv --limit 3 --out /tmp/sample.csv
+  python scripts/scoring/score.py --check clip,flicker --runs-csv results/ltx-2.5-mlx-q8/canary_2s/runs.csv --limit 3 --out /tmp/sample.csv
 """
 
 from __future__ import annotations
@@ -52,6 +52,11 @@ def _parse_checks(raw_checks: list[str]) -> list[str]:
             name = part.strip().lower()
             if not name:
                 continue
+            if name == "motion" and name not in available:
+                raise SystemExit(
+                    "Check 'motion' is unavailable: scripts/scoring/scorers/motion.py is not shipped in this repo. "
+                    f"Available checks: {', '.join(available)}"
+                )
             if name not in available:
                 raise SystemExit(
                     f"Unknown check {name!r}. Available checks: {', '.join(available)}"

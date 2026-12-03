@@ -1,6 +1,6 @@
 # video-model-eval
 
-Local Apple Silicon evaluation harness comparing open-weight video generation models on short creator clips — generate clips, run automatic quality checks (CLIP, flicker/chroma, optical-flow motion, Qwen2.5-VL 3B/7B gates), review blind in a local web viewer, and measure how well automatic judges match human judgment.
+Local Apple Silicon evaluation harness comparing open-weight video generation models on short creator clips — generate clips, run automatic quality checks (CLIP, flicker/chroma, Qwen2.5-VL 3B/7B gates; optical-flow motion results are included, but the motion scorer is not tracked), review blind in a local web viewer, and measure how well automatic judges match human judgment.
 
 ---
 
@@ -22,7 +22,7 @@ Across all 116 clips, **automatic checks alone are not safe to ship as a standal
 
 - `prompts/` — Fixed 20-prompt evaluation bank (`basicPrompts.json` for `prompt_01`–`09`, `prompts.json` for `prompt_10`–`20`) and the locked per-prompt VLM checklist (`vlm_questions.json`).
 - `harness/` — Shared config (`config.json`), model adapters (`models/*.json` for LTX-2.3, LTX-2.5, Wan 2.2), 5 core suites (`suites/*.json`, see [`harness/suites/README.md`](harness/suites/README.md)), `lib.py`, and generation driver/backends.
-- `scripts/` — Unified generation CLI (`generate.py`), cross-model comparison (`compare_canary_5s.py`), seed-variance analysis (`seed_variance.py`), and `scoring/` (`score.py` + atomic CLIP, flicker/chroma, optical-flow motion, and VLM checks; batch `motion_score.py`).
+- `scripts/` — Unified generation CLI (`generate.py`), cross-model comparison (`compare_canary_5s.py`), seed-variance analysis (`seed_variance.py`), and `scoring/` (`score.py` + atomic CLIP, flicker/chroma, and VLM checks). The optical-flow motion scorer (`scorers/motion.py`) is gitignored for now, so `--check motion` and `motion_score.py` report it as unavailable on a fresh clone.
 - `viewer/` — Zero-dependency local web UI (`serve.py`, `index.html`, `human_vs_auto.py`) for blind human review, failure tagging, and live human-vs-auto agreement analysis at `http://127.0.0.1:8765`.
 - `results/` — Headline summary ([`SUMMARY.md`](results/SUMMARY.md)), consolidated 116-clip human gold labels ([`human_labels.csv`](results/human_labels.csv)), tracked LTX-2.3 & LTX-2.5 runs/metrics/VLM CSVs, and detailed reports under `results/analysis/`.
 - `outputs/`, `docs/`, `setup/` — Tracked LTX-2.3 and LTX-2.5 `.mp4` clips, failure-tag and VLM ground-truth specs (`docs/`), and model setup notes (`setup/`).
@@ -42,7 +42,7 @@ python3.12 -m venv .venv
 bash viewer/start.sh   # opens on http://127.0.0.1:8765 (stop with: bash viewer/stop.sh)
 # VLM 3B/7B badges come from the tracked per-suite results/<model>/<suite>/vlm_results_{3b,7b}.csv; the viewer's VLM registry
 # is taken from harness/config.json, so no local-only results/vlm_eval/ files are needed.
-# Motion signals read results/motion_scores.csv (local, includes Wan) and the tracked LTX extract results/motion_scores_ltx.csv.
+# Motion signals (human-vs-auto) read the tracked LTX results in results/motion_scores_ltx.csv; the scorer that produced them is not shipped.
 
 # 3. List configured models & suites, or dry-run any sweep (no server started, no clips written)
 .venv/bin/python scripts/generate.py --list-suites
@@ -54,7 +54,7 @@ bash viewer/start.sh   # opens on http://127.0.0.1:8765 (stop with: bash viewer/
 
 # 5. Run atomic automatic checks on any clip, folder, or runs.csv
 .venv/bin/python scripts/scoring/score.py --list-checks
-.venv/bin/python scripts/scoring/score.py --check clip,flicker,motion --runs-csv results/ltx-2.5-mlx-q8/canary_2s/runs.csv --limit 3
+.venv/bin/python scripts/scoring/score.py --check clip,flicker --runs-csv results/ltx-2.5-mlx-q8/canary_2s/runs.csv --limit 3
 .venv/bin/python scripts/scoring/score.py --check vlm3b,vlm7b --video outputs/ltx-2.5-mlx-q8/canary_2s/8_2s_seed42/prompt_01.mp4 --prompt "<prompt text>"
 
 # 6. Reproduce cross-model Canary 5s comparison and seed-variance reports (defaults to LTX-2.5 vs LTX-2.3)
@@ -72,7 +72,7 @@ bash viewer/start.sh   # opens on http://127.0.0.1:8765 (stop with: bash viewer/
 2. **Standardized evaluation grids:** `640×384`, 24 fps — 2 s (49 frames) and 5 s (121 frames), single distilled setting (8 steps) for LTX-2.3 and LTX-2.5, plus 3-seed stability sweeps (`seeds = {42, 2026, 99999}`) on the 9-prompt canary set (`canary_5s`).
 3. **Automatic checks (`scripts/scoring/score.py`):**
    - **File integrity & visual/temporal artifacts (`flicker`):** `ffprobe`/OpenCV readability (`file_bad`, read-time alias for legacy `bad_output` headers), luma jumps (`flicker_mean`/`flicker_max`), chroma blobs, FFT stripes, and high-frequency noise.
-   - **Optical-flow motion (`motion`):** CPU Farneback flow at 160 px wide, global/local split, temporal jerk, `near_static` flag, and warp photometric error.
+   - **Optical-flow motion (results only; scorer not tracked):** CPU Farneback flow at 160 px wide, global/local split, temporal jerk, `near_static` flag, and warp photometric error.
    - **Prompt alignment & temporal stability (`clip`):** OpenCLIP `ViT-B-32-quickgelu` (`openai`) cosine similarity across 5 sampled frames plus inter-frame `frame_cos_min` (morphing proxy).
    - **Two-stage VLM judge (`vlm3b`, `vlm7b`):** `Qwen2.5-VL-3B-Instruct-4bit` and `Qwen2.5-VL-7B-Instruct-4bit` via `mlx-vlm` answering locked yes/no per-prompt checklists (`prompts/vlm_questions.json`; 5 frames × 2 asks; stage-1 `core` gate ≥ 0.6, stage-2 `overall` ≥ 0.6).
 4. **Human review (`viewer/` & `results/human_labels.csv`):** Blind review applying structured outcomes (`ok` vs `bad_output`) and failure tags (`prompt_miss`, `morphing`, `subject_missing`, `identity_drift`, `low_detail`, `bad_anatomy`, `text_garbled`, `flicker`, `artifact`). Harness generation `status`/`gen_outcome` is kept separate from human `outcome` (see [`docs/failure-tags.md`](docs/failure-tags.md)).
