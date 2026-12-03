@@ -115,6 +115,10 @@
   .hva-list li { padding: 4px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
   .btn.mini { padding: 1px 8px; font-size: 11px; }
   .vlm-cols { margin: 0 0 8px; }
+  .lat-leg-group { display: inline-flex; gap: 3px; align-items: center; }
+  .lat-legend button.lat-stat-chip { padding: 3px 6px; font-size: 11px; }
+  .lat-stat-table { width: auto; margin-top: 10px; }
+  .lat-stat-table td.rh { font-family: inherit; font-weight: 600; }
   .vlm-cols button[disabled] { opacity: .5; cursor: default; }
   .results-toggles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
   .search { flex: 0 1 320px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 10px; }
@@ -1128,10 +1132,14 @@ function saveLatSeriesHidden(map) {
   localStorage.setItem("viewer-lat-series-v1", JSON.stringify(map || {}));
 }
 function isLatModelVisible(hidden, model) {
-  if (Object.prototype.hasOwnProperty.call(hidden, model)) return !hidden[model];
-  // Migrate seamlessly if a prior session hid both legacy p50 and p90 entries for this model.
-  if (hidden[`${model}|p50`] && hidden[`${model}|p90`]) return false;
-  return true;
+  return !hidden[model];
+}
+// p50/p90 markers toggle independently per model (keys "<model>|p50" / "<model>|p90"); both on by default.
+function isLatStatVisible(hidden, model, stat) {
+  return isLatModelVisible(hidden, model) && !hidden[`${model}|${stat}`];
+}
+function latPoint(lat, model, xOrder) {
+  return ((lat && lat.points) || []).find((p) => p.model === model && p.x_order === xOrder) || null;
 }
 
 function renderLatencyChart(lat) {
@@ -1161,6 +1169,11 @@ function renderLatencyChart(lat) {
     if (!isLatModelVisible(hidden, model)) continue;
     for (const r of mruns) {
       if (r.latency_s != null) visibleYs.push(r.latency_s);
+    }
+    for (const pt of ((lat && lat.points) || [])) {
+      if (pt.model !== model) continue;
+      if (isLatStatVisible(hidden, model, "p50") && pt.p50_s != null) visibleYs.push(pt.p50_s);
+      if (isLatStatVisible(hidden, model, "p90") && pt.p90_s != null) visibleYs.push(pt.p90_s);
     }
   }
   const yMax = Math.max(1, ...(visibleYs.length ? visibleYs : [1])) * 1.08;
@@ -1233,6 +1246,20 @@ function renderLatencyChart(lat) {
         dots.push(`<circle class="lat-hit" data-model="${esc(model)}" cx="${cx}" cy="${cy}" r="9" fill="transparent" data-tip="${esc(tip)}" style="cursor:crosshair"/>`);
       });
     }
+    const half = Math.min(15, modelStep * 0.46);
+    for (const xOrder of byCat.keys()) {
+      const pt = latPoint(lat, model, xOrder);
+      if (!pt) continue;
+      const bx = xCenter(xOrder) + laneOffset;
+      for (const stat of ["p50", "p90"]) {
+        const v = pt[`${stat}_s`];
+        if (v == null || !isLatStatVisible(hidden, model, stat)) continue;
+        const y = Number(yPos(v).toFixed(2));
+        const tipS = JSON.stringify({ stat, model: pt.model_short || model, seconds: v, n: pt.n, cell: pt.x_label, set_label: lat.label || lat.set || "" });
+        dots.push(`<line class="lat-stat lat-${stat}" x1="${(bx - half).toFixed(1)}" x2="${(bx + half).toFixed(1)}" y1="${y}" y2="${y}" stroke="${color}" stroke-width="${stat === "p50" ? 3 : 2}" ${stat === "p90" ? 'stroke-dasharray="4 3"' : ""} pointer-events="none"/>`);
+        dots.push(`<circle class="lat-hit" data-model="${esc(model)}" cx="${bx.toFixed(1)}" cy="${y}" r="9" fill="transparent" data-tip="${esc(tipS)}" style="cursor:crosshair"/>`);
+      }
+    }
   });
 
   const legend = models.map((model, idx) => {
@@ -1240,8 +1267,9 @@ function renderLatencyChart(lat) {
     const color = modelColor(model, idx);
     const short = (mruns[0] && mruns[0].model_short) || shortModelLabel(model);
     const on = isLatModelVisible(hidden, model);
-    return `<button type="button" class="lat-leg ${on ? "" : "off"}" data-model="${esc(model)}" style="color:${color}" title="Toggle ${esc(short)} (${mruns.length} runs)">`
-      + `<i class="lat-swatch"></i>${esc(short)} (${mruns.length})</button>`;
+    const statChip = (stat) => `<button type="button" class="lat-leg lat-stat-chip ${isLatStatVisible(hidden, model, stat) ? "" : "off"}" data-model="${esc(model)}" data-stat="${stat}" style="color:${color}" title="Toggle ${stat} markers for ${esc(short)} (${stat === "p50" ? "median, solid bar" : "90th percentile, dashed bar"})">${stat}</button>`;
+    return `<span class="lat-leg-group"><button type="button" class="lat-leg ${on ? "" : "off"}" data-model="${esc(model)}" style="color:${color}" title="Toggle ${esc(short)} (${mruns.length} runs)">`
+      + `<i class="lat-swatch"></i>${esc(short)}</button>${statChip("p50")}${statChip("p90")}</span>`;
   }).join("");
 
   return `<div class="lat-chart-wrap" id="lat-chart-wrap">`
@@ -1250,7 +1278,29 @@ function renderLatencyChart(lat) {
     + grid.join("") + dots.join("") + xLabels
     + `<text x="${padL}" y="13" fill="#6b7280" font-size="11">latency (seconds)</text>`
     + `</svg></div><div class="lat-legend" id="lat-legend">${legend}</div>`
-    + `<p class="note" style="margin-top:8px">${esc(lat.x_axis_note || "")}</p>`;
+    + `<p class="note" style="margin-top:8px">${esc(lat.x_axis_note || "")} Solid bar = p50 (median), dashed bar = p90; toggle each per model with the p50 / p90 chips.</p>`
+    + latencyStatTable(lat, models, byModel, axis, hidden);
+}
+
+function latencyStatTable(lat, models, byModel, axis, hidden) {
+  const head = axis.map((c) => `<th>${esc(c.label)}</th>`).join("");
+  const rows = models.filter((m) => isLatModelVisible(hidden, m)).map((model) => {
+    const idx = models.indexOf(model);
+    const mruns = byModel.get(model) || [];
+    const short = (mruns[0] && mruns[0].model_short) || shortModelLabel(model);
+    const cells = axis.map((c) => {
+      const pt = latPoint(lat, model, c.order);
+      if (!pt) return `<td class="miss">—</td>`;
+      const bits = [];
+      if (isLatStatVisible(hidden, model, "p50") && pt.p50_s != null) bits.push(`<b>${Math.round(pt.p50_s)}</b>`);
+      if (isLatStatVisible(hidden, model, "p90") && pt.p90_s != null) bits.push(`${Math.round(pt.p90_s)}`);
+      const label = [isLatStatVisible(hidden, model, "p50") ? "p50" : "", isLatStatVisible(hidden, model, "p90") ? "p90" : ""].filter(Boolean).join(" / ");
+      return `<td title="${esc(label)} seconds, n=${pt.n}">${bits.join(" / ") || "—"} <span class="msg">n=${pt.n}</span></td>`;
+    }).join("");
+    return `<tr><td class="rh" style="color:${modelColor(model, idx)}">${esc(short)}</td>${cells}</tr>`;
+  }).join("");
+  if (!rows) return "";
+  return `<table class="vlm-pass-table lat-stat-table"><thead><tr><th class="rh">Latency (s) <span class="msg">p50 / p90</span></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function wireLatencyChart() {
@@ -1264,9 +1314,13 @@ function wireLatencyChart() {
   const showTip = (el, clientX, clientY) => {
     let data;
     try { data = JSON.parse(el.getAttribute("data-tip") || "{}"); } catch (e) { return; }
-    tip.innerHTML = `<b>${esc(data.model)}</b> · ${esc(data.prompt_id)} · seed ${esc(data.seed)}`
-      + `<br>${esc(data.seconds)}s · ${esc(data.length)}s · ${esc(data.steps)} steps`
-      + `<br><span style="color:#9ca3af">${esc(data.set_label)} (${esc(data.suite)})</span>`;
+    tip.innerHTML = data.stat
+      ? `<b>${esc(data.model)}</b> · ${esc(data.stat)} = ${esc(data.seconds)}s`
+        + `<br>${esc(data.cell)} · n=${esc(data.n)}`
+        + `<br><span style="color:#9ca3af">${esc(data.set_label)}</span>`
+      : `<b>${esc(data.model)}</b> · ${esc(data.prompt_id)} · seed ${esc(data.seed)}`
+        + `<br>${esc(data.seconds)}s · ${esc(data.length)}s · ${esc(data.steps)} steps`
+        + `<br><span style="color:#9ca3af">${esc(data.set_label)} (${esc(data.suite)})</span>`;
     tip.classList.add("on");
     const rect = wrap.getBoundingClientRect();
     let left = clientX - rect.left + 12;
@@ -1311,11 +1365,8 @@ function wireLatencyChart() {
       const model = b.dataset.model;
       if (!model) return;
       const hidden = loadLatSeriesHidden();
-      const currentlyVisible = isLatModelVisible(hidden, model);
-      delete hidden[`${model}|p50`];
-      delete hidden[`${model}|p90`];
-      if (currentlyVisible) hidden[model] = true;
-      else delete hidden[model];
+      const key = b.dataset.stat ? `${model}|${b.dataset.stat}` : model;
+      if (hidden[key]) delete hidden[key]; else hidden[key] = true;
       saveLatSeriesHidden(hidden);
       renderResults();
     };
@@ -1603,9 +1654,9 @@ function renderResults() {
   const lenSeg = [["2", "2s"], ["5", "5s"]].map(([v, l]) => `<button type="button" data-k="resultsLen" data-v="${v}" class="${String(S.resultsLen) === v ? "on" : ""}">${l}</button>`).join("");
   const vlmSeg = vlmOpts.map((v) => `<button type="button" data-k="resultsVlm" data-v="${esc(v)}" class="${S.resultsVlm === v ? "on" : ""}">${esc(v)}</button>`).join("");
   const compareSummary = compareModels().map((m) => `${(modelMeta(m.id) && modelMeta(m.id).short_name) || m.label} @ ${m.steps} steps`).join(", ");
-  $("main").innerHTML = hvaSection() + `
+  $("main").innerHTML = `
     <section class="results-sec">
-      <h2>Latency · ${esc(latSetLabel)} set (n=${latN})</h2>
+      <h2>Latency · ${esc(latSetLabel)} set <span class="msg">p50 / p90 per model</span></h2>
       <div class="results-toggles"><span class="ctl">Set ${latSetSel}</span></div>
       <p class="note">Showing individual ok runs in the <b>${esc(latSetLabel)}</b> set (n=${latN}; suites: ${esc(latSuites)}, deduped within the set). One dot per run in seconds, jittered horizontally per model within each length·steps category. Hover a dot for model, prompt, seed, steps, length, latency, and suite. Click a model in the legend to toggle visibility.</p>
       ${renderLatencyChart(lat)}
@@ -1623,7 +1674,7 @@ function renderResults() {
       <p class="note">Same VLM runs, one row per gate question. Click a chip to show/hide a column (remembered in this browser), a header to sort.</p>
       <div id="vlm-legend-q">${vlmColsLegend(VLM_Q_COLS)}</div>
       <div id="vlm-q-table">${renderVlmQuestionTable()}</div>
-    </section>`;
+    </section>` + hvaSection();
   wireLatencyChart();
   renderHvaBoxes();
   loadHva();
