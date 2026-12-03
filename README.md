@@ -42,6 +42,7 @@ python3.12 -m venv .venv
 bash viewer/start.sh   # opens on http://127.0.0.1:8765 (stop with: bash viewer/stop.sh)
 # VLM 3B/7B badges come from the tracked per-suite results/<model>/<suite>/vlm_results_{3b,7b}.csv; the viewer's VLM registry
 # is taken from harness/config.json, so no local-only results/vlm_eval/ files are needed.
+# Motion signals read results/motion_scores.csv (local, includes Wan) and the tracked LTX extract results/motion_scores_ltx.csv.
 
 # 3. List configured models & suites, or dry-run any sweep (no server started, no clips written)
 .venv/bin/python scripts/generate.py --list-suites

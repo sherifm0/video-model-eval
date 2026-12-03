@@ -25,6 +25,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MOTION_CSV = ROOT / "results" / "motion_scores.csv"
+# Tracked LTX-only extract of motion_scores.csv (the full file also holds ignored Wan rows).
+MOTION_CSV_LTX = ROOT / "results" / "motion_scores_ltx.csv"
 ANALYSIS_DIR = ROOT / "results" / "analysis"
 
 REJECT = "bad_output"
@@ -138,14 +140,15 @@ def _r(x, nd=3):
     return None if x is None else round(x, nd)
 
 
-def load_motion(path: Path = MOTION_CSV) -> dict[str, dict]:
+def load_motion(path: Path | None = None) -> dict[str, dict]:
     out: dict[str, dict] = {}
-    if not path.is_file():
-        return out
-    with open(path, newline="") as f:
-        for r in csv.DictReader(f):
-            if r.get("path"):
-                out[r["path"]] = r
+    for p in ([path] if path else [MOTION_CSV, MOTION_CSV_LTX]):
+        if not p.is_file():
+            continue
+        with open(p, newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("path"):
+                    out.setdefault(r["path"], r)
     return out
 
 
